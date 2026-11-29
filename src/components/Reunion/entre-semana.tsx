@@ -106,7 +106,7 @@ export default function EntreSemana() {
   if (loading) {
     return (
       <div className="flex justify-center items-center py-12">
-        <p className="text-sm text-zinc-400 animate-pulse">
+        <p className="text-base text-zinc-400 animate-pulse">
           Cargando la Reunión Entre Semana...
         </p>
       </div>
@@ -116,13 +116,13 @@ export default function EntreSemana() {
   if (error) {
     return (
       <div className="max-w-md mx-auto mt-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-center">
-        <p className="text-xs text-red-500 font-medium">{error}</p>
+        <p className="text-base text-red-500 font-medium">{error}</p>
       </div>
     )
   }
 
 return (
-    <div className="w-full space-y-2 pb-10">
+    <div className="w-full space-y-2 pb-10 text-base">
 
       {/* FECHA DESTACADA */}
       {fechaActiva && (
@@ -137,22 +137,16 @@ return (
       {/* TESOROS DE LA BIBLIA */}
       {tesoros.length > 0 && (
         <section className="w-full bg-white dark:bg-zinc-900 border-y border-zinc-200 dark:border-zinc-800 p-4 space-y-4 shadow-sm">
-          <header className="flex items-center gap-2.5 pb-3 border-b border-zinc-200 dark:border-zinc-800">
-            <BookOpen className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <h3 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-zinc-100 uppercase tracking-wide">
-              Tesoros de la Biblia
-            </h3>
-          </header>
-
+          
           <div className="space-y-4">
             {tesoros.map((t, i) => (
               <div key={i} className="space-y-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 bg-indigo-500/15 p-3.5 rounded-xl">
-                  <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase">Presidente:</span>
+                  <span className="text-sm font-bold text-zinc-600 dark:text-zinc-400 uppercase">Presidente:</span>
                   <span className="text-base sm:text-lg font-black text-indigo-600 dark:text-indigo-400">{t.Presidente || "—"}</span>
                 </div>
 
-                <div className="space-y-2 text-sm sm:text-base text-zinc-800 dark:text-zinc-200 px-1">
+                <div className="space-y-2 text-base text-zinc-800 dark:text-zinc-200 px-1">
                   <div className="flex justify-between py-1.5 border-b border-zinc-100 dark:border-zinc-800/80">
                     <span className="font-semibold text-zinc-500 dark:text-zinc-400">Sala B:</span>
                     <strong className="text-zinc-900 dark:text-zinc-100 font-extrabold">{t["Sala B"] || "—"}</strong>
@@ -168,41 +162,47 @@ return (
                 </div>
 
                 <div className="space-y-3 pt-1">
+                  <header className="flex items-center gap-2.5 pb-3 border-b border-zinc-200 dark:border-zinc-800">
+                    <BookOpen className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <h3 className="text-lg font-black text-zinc-900 dark:text-zinc-100 uppercase tracking-wide">
+                      Tesoros de la Biblia
+                    </h3>
+                  </header>
                   <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700/60 space-y-2.5">
-                    <p className="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center gap-2">
+                    <p className="text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center gap-2">
                       <span>1. {t.Titulo_Tesoros || "—"}</span>
-                      <span className="text-xs sm:text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">(10 mins.)</span>
+                      <span className="text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">(10 mins.)</span>
                     </p>
-                    <p className="text-sm sm:text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
+                    <p className="text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
                       Discursante: <span className="font-normal">{t.Discursante || "—"}</span>
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700/60 space-y-2.5">
-                    <p className="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center gap-2">
+                    <p className="text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center gap-2">
                       <span>2. Busquemos perlas escondidas</span>
-                      <span className="text-xs sm:text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">(10 mins.)</span>
+                      <span className="text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">(10 mins.)</span>
                     </p>
-                    <p className="text-sm sm:text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
+                    <p className="text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
                       Conductor: <span className="font-normal">{t.Conductor_Perlas || "—"}</span>
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700/60 space-y-2.5">
                     <div className="flex justify-between items-center gap-2">
-                      <p className="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-400">
+                      <p className="text-base font-black text-indigo-600 dark:text-indigo-400">
                         3. Lectura de la Biblia
                       </p>
-                      <span className="text-xs sm:text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">(4 mins.)</span>
+                      <span className="text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">(4 mins.)</span>
                     </div>
 
                     {t.Lectura_Biblia && (
-                      <p className="text-sm font-extrabold text-zinc-800 dark:text-zinc-200">
+                      <p className="text-base font-extrabold text-zinc-800 dark:text-zinc-200">
                         Lectura Semanal: <span className="font-normal">{t.Lectura_Biblia}</span>
                       </p>
                     )}
 
-                    <div className="grid grid-cols-2 gap-2 pt-1 text-sm sm:text-base border-t border-zinc-200 dark:border-zinc-700/40 mt-2">
+                    <div className="grid grid-cols-2 gap-2 pt-1 text-base border-t border-zinc-200 dark:border-zinc-700/40 mt-2">
                       <p className="font-bold text-zinc-900 dark:text-zinc-100 pt-1">Lector Sala A: <span className="font-normal">{t.Lector_A || "—"}</span></p>
                       <p className="font-bold text-zinc-900 dark:text-zinc-100 pt-1">Lector Sala B: <span className="font-normal">{t.Lector_B || "—"}</span></p>
                     </div>
@@ -219,7 +219,7 @@ return (
         <section className="w-full bg-white dark:bg-zinc-900 border-y border-zinc-200 dark:border-zinc-800 p-4 space-y-4 shadow-sm">
           <header className="flex items-center gap-2.5 pb-3 border-b border-zinc-200 dark:border-zinc-800">
             <Users className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <h3 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-zinc-100 uppercase tracking-wide">
+            <h3 className="text-lg font-black text-zinc-900 dark:text-zinc-100 uppercase tracking-wide">
               Seamos Mejores Maestros
             </h3>
           </header>
@@ -227,11 +227,11 @@ return (
           <div className="space-y-3">
             {maestros.map((m, i) => (
               <div key={i} className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700/60 space-y-2.5">
-                <p className="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center">
+                <p className="text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center">
                   <span>{m.Titulo || "—"}</span>
-                  <span className="text-xs sm:text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg">({m.Tiempo || "—"} mins.)</span>
+                  <span className="text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg">({m.Tiempo || "—"} mins.)</span>
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-sm sm:text-base pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-base pt-1">
                   <p className="font-bold text-zinc-900 dark:text-zinc-100">Sala A: <span className="font-normal">{m.Asignados_Sala_A || "—"}</span></p>
                   <p className="font-bold text-zinc-900 dark:text-zinc-100">Sala B: <span className="font-normal">{m.Asignados_Sala_B || "—"}</span></p>
                 </div>
@@ -246,7 +246,7 @@ return (
         <section className="w-full bg-white dark:bg-zinc-900 border-y border-zinc-200 dark:border-zinc-800 p-4 space-y-4 shadow-sm">
           <header className="flex items-center gap-2.5 pb-3 border-b border-zinc-200 dark:border-zinc-800">
             <Heart className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <h3 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-zinc-100 uppercase tracking-wide">
+            <h3 className="text-lg font-black text-zinc-900 dark:text-zinc-100 uppercase tracking-wide">
               Nuestra Vida Cristiana
             </h3>
           </header>
@@ -254,7 +254,7 @@ return (
           <div className="space-y-4">
             {vida.map((v, i) => (
               <div key={i} className="space-y-3.5">
-                <div className="flex justify-between py-2 border-b border-zinc-100 dark:border-zinc-800 text-sm sm:text-base">
+                <div className="flex justify-between py-2 border-b border-zinc-100 dark:border-zinc-800 text-base">
                   <span className="font-bold text-zinc-500 dark:text-zinc-400">Cántico intermedio:</span>
                   <strong className="text-zinc-900 dark:text-zinc-100 font-black">Canción {v.Cantico_Intermedio || "—"}</strong>
                 </div>
@@ -262,11 +262,11 @@ return (
                 <div className="space-y-3 pt-1">
                 {v.Primer_Discurso && (
                     <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700/60 space-y-2.5">
-                      <p className="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center gap-2">
+                      <p className="text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center gap-2">
                         <span>{v.Primer_Discurso}</span>
-                        <span className="text-xs sm:text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">({v.Tiempo_S} mins.)</span>
+                        <span className="text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">({v.Tiempo_S} mins.)</span>
                       </p>
-                      <p className="text-sm sm:text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
+                      <p className="text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
                         Discursante: <span className="font-normal">{v.Discursante_Primer_Discurso || "—"}</span>
                       </p>
                     </div>
@@ -274,11 +274,11 @@ return (
 
                   {v.Segundo_Discurso && (
                     <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700/60 space-y-2.5">
-                      <p className="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center gap-2">
+                      <p className="text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center gap-2">
                         <span>{v.Segundo_Discurso}</span>
-                        <span className="text-xs sm:text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">({v.Tiempo_S} mins.)</span>
+                        <span className="text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg shrink-0">({v.Tiempo_S} mins.)</span>
                       </p>
-                      <p className="text-sm sm:text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
+                      <p className="text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
                         Discursante: <span className="font-normal">{v.Discursante_Segundo_Discurso || "—"}</span>
                       </p>
                     </div>
@@ -286,26 +286,26 @@ return (
 
                   {v.Conductor_Lector && (
                     <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700/60 space-y-2.5">
-                      <p className="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center">
+                      <p className="text-base font-black text-indigo-600 dark:text-indigo-400 flex justify-between items-center">
                         <span>{v.Numero_Estudio_Biblico ? `${v.Numero_Estudio_Biblico}. ` : ""}Estudio Bíblico de la Congregación</span>
-                        <span className="text-xs sm:text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg">(30 mins.)</span>
+                        <span className="text-sm font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-900 px-2.5 py-1 rounded-lg">(30 mins.)</span>
                       </p>
-                      <p className="text-sm sm:text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
+                      <p className="text-base font-extrabold text-zinc-900 dark:text-zinc-100 pt-1">
                         Conductor y Lector: <span className="font-normal">{v.Conductor_Lector}</span>
                       </p>
                     </div>
                   )}
                 </div>
 
-                <div className="pt-3 mt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-3 text-sm sm:text-base">
+                <div className="pt-3 mt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-3 text-base">
                   <div className="flex justify-between py-1.5">
                     <span className="font-bold text-zinc-500 dark:text-zinc-400">Cántico Final y Oración:</span>
                     <strong className="text-zinc-900 dark:text-zinc-100 font-black">{v.Cantico_Final ? `Canción ${v.Cantico_Final} / ${v.Oracion_Final || ''}` : "—"}</strong>
                   </div>
                   {v.Grupo_Limpieza && (
                     <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-                      <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Limpieza del Salón</span>
-                      <span className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100">
+                      <span className="text-sm font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Limpieza del Salón</span>
+                      <span className="text-base font-black text-zinc-900 dark:text-zinc-100">
                         {v.Grupo_Limpieza} {v.Encargado ? `(${v.Encargado})` : ''}
                       </span>
                     </div>

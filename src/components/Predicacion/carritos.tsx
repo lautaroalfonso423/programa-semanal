@@ -8,6 +8,8 @@ type ItemCarrito = {
     Semana: string
     Dia: string
     Fecha: string
+    Horario_Mañana: string
+    Horario_Tarde: string
     // Barranqueras
     Barranqueras?: string
     "Carrito 1 Maña."?: string
@@ -189,11 +191,11 @@ export default function Carritos() {
                                         {/* Header Día y Fecha */}
                                         <div className="flex items-center justify-between px-5 py-3.5 bg-indigo-500/10 border-b border-indigo-500/20">
                                             <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 uppercase">
-                                                {element.Dia || ""}
+                                                {element.Dia || ""} 
                                             </span>
                                             {element.Fecha && (
                                                 <span className="text-sm sm:text-base font-bold px-3 py-1 rounded-full bg-indigo-600 text-white shadow-sm">
-                                                    {element.Fecha}
+                                                    {element.Fecha} 
                                                 </span>
                                             )}
                                         </div>
@@ -215,8 +217,8 @@ export default function Carritos() {
                                                         {/* Turno Mañana Barranqueras */}
                                                         {(element["Carrito 1 Maña."] || element["Carrito 2 Maña."] || element["Carrito 3 Maña."]) && (
                                                             <div className="space-y-2">
-                                                                <span className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1">
-                                                                    <Sun className="w-3.5 h-3.5" /> Turno Mañana
+                                                                <span className="text-sm font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1">
+                                                                    <Sun className="w-3.5 h-3.5" />Mañana {element.Horario_Mañana}
                                                                 </span>
                                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                                                     {element["Carrito 1 Maña."] && (
@@ -244,8 +246,8 @@ export default function Carritos() {
                                                         {/* Turno Tarde Barranqueras */}
                                                         {(element["Carrito 1 Tarde"] || element["Carrito 2 Tarde"] || element["Carrito 3 Tarde"]) && (
                                                             <div className="space-y-2">
-                                                                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1">
-                                                                    <Sunset className="w-3.5 h-3.5" /> Turno Tarde
+                                                                <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1">
+                                                                    <Sunset className="w-3.5 h-3.5" />Tarde {element.Horario_Tarde}
                                                                 </span>
                                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                                                     {element["Carrito 1 Tarde"] && (
@@ -286,20 +288,21 @@ export default function Carritos() {
                                                     </p>
                                                 ) : (
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <span className="text-sm font-bold text-yellow-700 dark:text-yellow-300 uppercase flex items-center gap-1">
+                                                            <Sun className="w-3 h-3" />Mañana {element.Horario_Mañana}
+                                                        </span>
                                                         {element["Carrito 1 Mañana"] && (
                                                             <div className="p-3 rounded-xl bg-yellow-500/5 dark:bg-yellow-500/10 border border-yellow-500/20 space-y-1">
-                                                                <span className="text-[11px] font-bold text-yellow-700 dark:text-yellow-300 uppercase flex items-center gap-1">
-                                                                    <Sun className="w-3 h-3" /> Turno Mañana
-                                                                </span>
+                                                               
                                                                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{element["Carrito 1 Mañana"]}</p>
                                                             </div>
                                                         )}
-
+                                                        <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300 uppercase flex items-center gap-1">
+                                                            <Sunset className="w-3 h-3" />Tarde {element.Horario_Tarde}
+                                                        </span>
                                                         {element["Carrito 1 Tarde_Vile."] && (
+                                                            
                                                             <div className="p-3 rounded-xl bg-emerald-500/5 dark:bg-indigo-500/10 border border-indigo-500/20 space-y-1">
-                                                                <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase flex items-center gap-1">
-                                                                    <Sunset className="w-3 h-3" /> Turno Tarde
-                                                                </span>
                                                                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{element["Carrito 1 Tarde_Vile."]}</p>
                                                             </div>
                                                         )}
