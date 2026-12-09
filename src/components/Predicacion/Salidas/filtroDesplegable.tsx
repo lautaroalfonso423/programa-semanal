@@ -27,7 +27,7 @@ export function FiltroDias({ valor, onChange }: FiltroDiasProps) {
                         title={dia}
                         aria-label={dia}
                         onClick={() => onChange(activo ? "" : dia)}
-                        className={`w-10 h-10 sm:w-11 sm:h-11 mx-auto flex items-center justify-center rounded-full text-xs sm:text-sm font-bold border transition-all cursor-pointer select-none ${
+                        className={`w-11 h-11 sm:w-11 sm:h-11 mx-auto flex items-center justify-center rounded-full text-ls sm:text-sm font-bold border transition-all cursor-pointer select-none ${
                             activo
                                 ? "bg-indigo-600 text-white border-indigo-600 shadow-md scale-105"
                                 : "bg-white dark:bg-[#182030] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-indigo-500/50"

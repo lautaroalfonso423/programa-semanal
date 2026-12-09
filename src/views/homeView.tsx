@@ -126,7 +126,7 @@ export default function HomeView() {
                 }`}
               >
                 <BookOpen className="w-5 h-5 shrink-0" />
-                <span className="flex-1 text-left">Predicación</span>
+                <span className="flex-1 text-left">Casa en casa</span>
                 <span className="text-ls opacity-60">→</span>
               </button>
 

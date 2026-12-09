@@ -64,7 +64,7 @@ export default function PorCongre() {
             item.Dia.trim().toLowerCase().startsWith(diaBuscado)
         )
     }, [salidas, filtroDia])
-    
+
     const handleSelectTerritory = (territorioVal: string, linkVal: string) => {
         setMapUrl(construirUrlMapa(territorioVal, linkVal))
         document.getElementById("visualizador-mapa")?.scrollIntoView({ behavior: "smooth", block: "start" })
@@ -97,12 +97,14 @@ export default function PorCongre() {
 
     return (
         <div className="space-y-6">
-            <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white dark:bg-[#182030] border border-slate-200 dark:border-slate-800 text-base font-semibold text-slate-800 dark:text-slate-100 shadow-sm">
+           
+
+            <VisualizadorTerritorio mapUrl={mapUrl} />
+            
+             <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white dark:bg-[#182030] border border-slate-200 dark:border-slate-800 text-base font-semibold text-slate-800 dark:text-slate-100 shadow-sm">
                 <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span>{formatearFechaActual()}</span>
             </div>
-
-            <VisualizadorTerritorio mapUrl={mapUrl} />
 
             {/* Botones de días debajo del visualizador */}
             <FiltroDias valor={filtroDia} onChange={setFiltroDia} />
