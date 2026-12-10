@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Send } from "lucide-react"
-import { LISTA_CONDUCTORES} from "@/src/hooks/datos";
+import { LISTA_CONDUCTORES } from "@/src/hooks/datos"
 
 const formatearManzanas = (valor: string) => {
     const letras = valor.toUpperCase().match(/[A-E]/g)
@@ -81,67 +81,65 @@ export function FormularioTerritorios() {
     return (
         <form
             onSubmit={handleSubmitTerritorio}
-            className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 space-y-4 shadow-sm"
+            className="w-full max-w-full min-w-0 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-4 sm:p-5 space-y-4 shadow-sm overflow-x-hidden"
         >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                    <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
-                        Número de territorio
-                    </label>
-                    <input
-                        type="number"
-                        value={numeroTerritorio}
-                        onChange={(e) => setNumeroTerritorio(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
-                    />
-                </div>
-
-                <div className="space-y-1.5">
-                    <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
-                        Manzanas terminadas
-                    </label>
-                    <input
-                        type="text"
-                        value={manzanasTerminadas}
-                        onChange={(e) => setManzanasTerminadas(formatearManzanas(e.target.value))}
-                        placeholder="Ej: A-B-C"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold uppercase focus:outline-none focus:border-indigo-600"
-                    />
-                </div>
-
-                <div className="space-y-1.5">
-                    <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
-                        Cuándo empezó
-                    </label>
-                    <input
-                        type="date"
-                        value={cuandoEmpezo}
-                        onChange={(e) => setCuandoEmpezo(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
-                    />
-                </div>
-
-                <div className="space-y-1.5">
-                    <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
-                        Cuándo terminó
-                    </label>
-                    <input
-                        type="date"
-                        value={cuandoTermino}
-                        onChange={(e) => setCuandoTermino(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
-                    />
-                </div>
+            <div className="space-y-1.5 min-w-0">
+                <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
+                    Número de territorio
+                </label>
+                <input
+                    type="number"
+                    value={numeroTerritorio}
+                    onChange={(e) => setNumeroTerritorio(e.target.value)}
+                    className="w-full max-w-full min-w-0 box-border px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
+                />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
+                <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
+                    Manzanas terminadas
+                </label>
+                <input
+                    type="text"
+                    value={manzanasTerminadas}
+                    onChange={(e) => setManzanasTerminadas(formatearManzanas(e.target.value))}
+                    placeholder="Ej: A-B-C"
+                    className="w-full max-w-full min-w-0 box-border px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold uppercase focus:outline-none focus:border-indigo-600"
+                />
+            </div>
+
+            <div className="space-y-1.5 min-w-0">
+                <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
+                    Cuándo empezó
+                </label>
+                <input
+                    type="date"
+                    value={cuandoEmpezo}
+                    onChange={(e) => setCuandoEmpezo(e.target.value)}
+                    className="w-full max-w-full min-w-0 box-border px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
+                />
+            </div>
+
+            <div className="space-y-1.5 min-w-0">
+                <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
+                    Cuándo terminó
+                </label>
+                <input
+                    type="date"
+                    value={cuandoTermino}
+                    onChange={(e) => setCuandoTermino(e.target.value)}
+                    className="w-full max-w-full min-w-0 box-border px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
+                />
+            </div>
+
+            <div className="space-y-1.5 min-w-0">
                 <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
                     Conductor
                 </label>
                 <select
                     value={conductor}
                     onChange={(e) => setConductor(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
+                    className="w-full max-w-full min-w-0 box-border px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
                 >
                     <option value="">Selecciona un conductor</option>
                     {LISTA_CONDUCTORES.map((nombre) => (
@@ -154,7 +152,7 @@ export function FormularioTerritorios() {
 
             {mensajeEstado && (
                 <p
-                    className={`text-sm font-bold ${
+                    className={`text-sm font-bold break-words ${
                         mensajeEstado.tipo === "ok"
                             ? "text-emerald-600 dark:text-emerald-400"
                             : "text-red-500"
@@ -163,12 +161,13 @@ export function FormularioTerritorios() {
                     {mensajeEstado.texto}
                 </p>
             )}
+
             <button
                 type="submit"
                 disabled={enviando}
-                className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-base font-black flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm"
+                className="w-full max-w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-base font-black flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm"
             >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4 shrink-0" />
                 <span>{enviando ? "Enviando..." : "Guardar"}</span>
             </button>
         </form>
