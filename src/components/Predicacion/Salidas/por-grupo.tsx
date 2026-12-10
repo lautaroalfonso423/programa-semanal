@@ -161,6 +161,11 @@ export default function PorGrupo() {
                                             >
                                                 {element.Territorio || "Ver Territorio"}
                                             </button>
+                                             
+                                        </p>
+                                        <p>
+                                            <strong className="font-bold text-slate-900 dark:text-slate-100">Territorio Secundario:</strong>{" "}
+                                            {element.Territorio_Secundario || ""}
                                         </p>
                                     </div>
                                 </div>
