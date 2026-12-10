@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Send } from "lucide-react"
-import { LISTA_NOMBRES } from "@/src/hooks/datos";
+import { LISTA_CONDUCTORES, LISTA_NOMBRES } from "@/src/hooks/datos";
 
 const formatearManzanas = (valor: string) => {
     const letras = valor.toUpperCase().match(/[A-E]/g)
@@ -144,7 +144,7 @@ export function FormularioTerritorios() {
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
                 >
                     <option value="">Selecciona un conductor</option>
-                    {LISTA_NOMBRES.map((nombre) => (
+                    {LISTA_CONDUCTORES.map((nombre) => (
                         <option key={nombre} value={nombre}>
                             {nombre}
                         </option>

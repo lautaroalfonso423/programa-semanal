@@ -47,3 +47,35 @@ export const LISTA_NOMBRES = [
     "Tomas Romano",
     "Emanuel Gamarra"
 ]
+
+
+export const LISTA_CONDUCTORES = [
+    "Joel Juárez",
+    "Walter Paniagua",
+    "Fredi Ruiz",
+    "Pedro Balcaza",
+    "Juan Riquelme",
+    "Tomás Romano",
+    "Alejandro Romano",
+    "Gustavo Correa",
+    "Ermo Trangoni",
+    "Diego Maciel",
+    "Matías Gamarra",
+    "Ezequiel Cena",
+    "Lautaro Alfonso",
+    "Horacio Ocampo",
+    "Raúl Prada",
+    "Alejandro Prada",
+    "Ignacio Núñez",
+    "Nicolás Núñez",
+    "Matías Román",
+    "Emanuel Gamarra",
+    "Ramón Dorrego",
+    "Gerardo Maidana",
+    "Gustavo Gamarra",
+    "Juan Benegas",
+    "Jorge Fernández",
+    "José Fernández",
+    "Guillermo Areco",
+    "Carlos Pérez",
+]
