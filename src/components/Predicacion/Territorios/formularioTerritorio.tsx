@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Send } from "lucide-react"
-import { LISTA_CONDUCTORES, LISTA_NOMBRES } from "@/src/hooks/datos";
+import { LISTA_CONDUCTORES} from "@/src/hooks/datos";
 
 const formatearManzanas = (valor: string) => {
     const letras = valor.toUpperCase().match(/[A-E]/g)
@@ -163,19 +163,6 @@ export function FormularioTerritorios() {
                     {mensajeEstado.texto}
                 </p>
             )}
-
-            {mensajeEstado && (
-                <p
-                    className={`text-sm font-bold ${
-                        mensajeEstado.tipo === "ok"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-red-500"
-                    }`}
-                >
-                    {mensajeEstado.texto}
-                </p>
-            )}
-
             <button
                 type="submit"
                 disabled={enviando}
