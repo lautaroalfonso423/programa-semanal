@@ -10,8 +10,10 @@ export type SalidaBase = {
     Dato_Adicional: string
     Conductor: string
     Territorio: string
+    Terminar_Principal: string
     Coordenadas: string
     Territorio_Secundario: string
+    Terminar_Secundario: string
     Link_de_Zoom: string
 }
 

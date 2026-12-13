@@ -7,10 +7,11 @@ import {
     SalidaBase,
     SHEET_BASE_URL,
 } from "@/src/lib/programaSalidas"
-import { Calendar } from "lucide-react"
+import { Calendar, ClipboardList, X } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
-import { VisualizadorTerritorio } from "./visualizadorTerritorio";
-import { FiltroDias } from "./filtroDesplegable";
+import { VisualizadorTerritorio } from "./visualizadorTerritorio"
+import { FiltroDias } from "./filtroDesplegable"
+import { FormularioTerritorios } from "../../../lib/formularioTerritorio"
 
 type Salida = SalidaBase
 
@@ -20,6 +21,7 @@ export default function PorCongre() {
     const [error, setError] = useState<string | null>(null)
     const [mapUrl, setMapUrl] = useState<string | null>(null)
     const [filtroDia, setFiltroDia] = useState<string>("")
+    const [salidaParaFormulario, setSalidaParaFormulario] = useState<Salida | null>(null)
 
     useEffect(() => {
         const cargarDatos = async () => {
@@ -97,11 +99,9 @@ export default function PorCongre() {
 
     return (
         <div className="space-y-6">
-           
-
             <VisualizadorTerritorio mapUrl={mapUrl} />
-            
-             <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white dark:bg-[#182030] border border-slate-200 dark:border-slate-800 text-base font-semibold text-slate-800 dark:text-slate-100 shadow-sm">
+
+            <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white dark:bg-[#182030] border border-slate-200 dark:border-slate-800 text-base font-semibold text-slate-800 dark:text-slate-100 shadow-sm">
                 <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span>{formatearFechaActual()}</span>
             </div>
@@ -121,16 +121,30 @@ export default function PorCongre() {
                                 key={idx}
                                 className="rounded-2xl bg-slate-50 dark:bg-[#182030]/50 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
                             >
-                                <div className="flex items-center justify-between px-5 py-3.5 bg-indigo-500/10 border-b border-indigo-500/20">
+                                <div className="flex items-center justify-between gap-2 px-5 py-3.5 bg-indigo-500/10 border-b border-indigo-500/20">
                                     <span className="text-base font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">
                                         {element.Dia || ""}
                                     </span>
-                                    <span className="text-base font-bold text-slate-700 dark:text-slate-200">
-                                        {element.Hora || ""}
-                                    </span>
+
+                                    <div className="flex items-center gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSalidaParaFormulario(element)}
+                                            title="Registrar territorio"
+                                            aria-label={`Registrar territorio de ${element.Dia || "la salida"}`}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 transition-all cursor-pointer"
+                                        >
+                                            <ClipboardList className="w-6 h-6 shrink-0" />
+                                            <span>Registro</span>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div className="p-5 space-y-3 text-lg text-slate-700 dark:text-slate-200 leading-relaxed">
+                                    <p>
+                                        <strong className="font-bold text-slate-900 dark:text-slate-100">Hora de Salida:</strong>{" "}
+                                        <span className="text-base">{element.Hora || ""}</span>
+                                    </p>
                                     <p>
                                         <strong className="font-bold text-slate-900 dark:text-slate-100">Ubicación:</strong>{" "}
                                         <a
@@ -152,19 +166,36 @@ export default function PorCongre() {
                                         <strong className="font-bold text-slate-900 dark:text-slate-100">Conductor:</strong>{" "}
                                         {element.Conductor || ""}
                                     </p>
-                                    <p>
-                                        <strong className="font-bold text-slate-900 dark:text-slate-100">Territorio Principal:</strong>{" "}
-                                        <button
-                                            onClick={() => handleSelectTerritory(element.Territorio, element.Coordenadas)}
-                                            className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold bg-transparent border-none p-0 cursor-pointer text-left inline"
-                                        >
-                                            {element.Territorio || "Ver Territorio"}
-                                        </button>
-                                    </p>
-                                    <p>
-                                        <strong className="font-bold text-slate-900 dark:text-slate-100">Territorio Secundario:</strong>{" "}
-                                        {element.Territorio_Secundario || ""}
-                                    </p>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 my-2">
+                                        {/* Bloque Territorio Principal */}
+                                        <div className="p-3 rounded-lg border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/30 dark:bg-indigo-950/20">
+                                            <p>
+                                                <strong className="font-bold text-slate-900 dark:text-slate-100">Territorio Principal:</strong>{" "}
+                                                <button
+                                                    onClick={() => handleSelectTerritory(element.Territorio, element.Coordenadas)}
+                                                    className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold bg-transparent border-none p-0 cursor-pointer text-left inline"
+                                                >
+                                                    {element.Territorio || "Ver Territorio"}
+                                                </button>
+                                            </p>
+                                            <p className="mt-1">
+                                                <strong className="font-bold text-slate-900 dark:text-slate-100">Terminar manzanas:</strong>{" "}
+                                                {element.Terminar_Principal || "--"}
+                                            </p>
+                                        </div>
+
+                                        {/* Bloque Territorio Secundario */}
+                                        <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40">
+                                            <p>
+                                                <strong className="font-bold text-slate-900 dark:text-slate-100">Territorio Secundario:</strong>{" "}
+                                                {element.Territorio_Secundario || ""}
+                                            </p>
+                                            <p className="mt-1">
+                                                <strong className="font-bold text-slate-900 dark:text-slate-100">Terminar manzanas:</strong>{" "}
+                                                {element.Terminar_Secundario || "--"}
+                                            </p>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 {element.Link_de_Zoom && (
@@ -182,6 +213,39 @@ export default function PorCongre() {
                             </div>
                         ))
                     )}
+                </div>
+            )}
+
+            {salidaParaFormulario && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto"
+                    onClick={() => setSalidaParaFormulario(null)}
+                >
+                    <div
+                        className="w-full max-w-lg rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xl overflow-hidden my-auto"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between px-5 py-3.5 bg-indigo-500/10 border-b border-indigo-500/20">
+                            <h3 className="text-base font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">
+                                Registrar Territorio {salidaParaFormulario.Dia ? `- ${salidaParaFormulario.Dia}` : ""}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setSalidaParaFormulario(null)}
+                                aria-label="Cerrar formulario"
+                                className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <div className="p-3 sm:p-4">
+                            <FormularioTerritorios
+                                territorioInicial={salidaParaFormulario.Territorio || ""}
+                                conductorInicial={salidaParaFormulario.Conductor || ""}
+                            />
+                        </div>
+                    </div>
                 </div>
             )}
         </div>
