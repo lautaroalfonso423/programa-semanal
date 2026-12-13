@@ -5,6 +5,7 @@ import { Send } from "lucide-react"
 import { LISTA_CONDUCTORES } from "@/src/hooks/datos"
 
 const LETRAS_MANZANAS = ["A", "B", "C", "D", "E"]
+const ESTADOS_TERRITORIO = ["Completado", "No completado"]
 
 interface FormularioTerritoriosProps {
     territorioInicial?: string
@@ -19,8 +20,9 @@ export function FormularioTerritorios({
 }: FormularioTerritoriosProps) {
     const [numeroTerritorio, setNumeroTerritorio] = useState(territorioInicial)
     const [manzanasSeleccionadas, setManzanasSeleccionadas] = useState<string[]>([])
-    const [cuandoEmpezo, setCuandoEmpezo] = useState("")
-    const [cuandoTermino, setCuandoTermino] = useState("")
+    const [territorioCompletado, setTerritorioCompletado] = useState("")
+    const [porTerminarSeleccionadas, setPorTerminarSeleccionadas] = useState<string[]>([])
+    const [fecha, setFecha] = useState("")
     const [conductor, setConductor] = useState(conductorInicial)
     const [enviando, setEnviando] = useState(false)
     const [mensajeEstado, setMensajeEstado] = useState<{
@@ -41,12 +43,31 @@ export function FormularioTerritorios({
                 ? prev.filter((item) => item !== letra)
                 : [...prev, letra]
 
-            // Mantiene el orden alfabético A-B-C-D-E sin importar en qué orden se toquen
             return LETRAS_MANZANAS.filter((l) => actualizadas.includes(l))
         })
     }
 
+    const togglePorTerminar = (letra: string) => {
+        setPorTerminarSeleccionadas((prev) => {
+            const existe = prev.includes(letra)
+            const actualizadas = existe
+                ? prev.filter((item) => item !== letra)
+                : [...prev, letra]
+
+            return LETRAS_MANZANAS.filter((l) => actualizadas.includes(l))
+        })
+    }
+
+    const handleSeleccionarEstado = (opcion: string) => {
+        setTerritorioCompletado(opcion)
+        if (opcion === "Completado") {
+            setPorTerminarSeleccionadas([])
+        }
+    }
+
     const manzanasTexto = manzanasSeleccionadas.join("-")
+    const porTerminarTexto = porTerminarSeleccionadas.join("-")
+    const esNoCompletado = territorioCompletado === "No completado"
 
     const handleSubmitTerritorio = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -54,7 +75,9 @@ export function FormularioTerritorios({
         if (
             !numeroTerritorio.trim() ||
             !manzanasTexto ||
-            !cuandoEmpezo.trim() ||
+            !territorioCompletado.trim() ||
+            (esNoCompletado && !porTerminarTexto) ||
+            !fecha.trim() ||
             !conductor.trim()
         ) {
             setMensajeEstado({
@@ -75,8 +98,9 @@ export function FormularioTerritorios({
                     spreadsheetId: "122SwD53EyAELMR6x-dD86eRVIW4Uva-9W8yOtpred9k",
                     numero_territorio: numeroTerritorio.trim(),
                     manzanas_terminadas: manzanasTexto,
-                    cuando_empezo: cuandoEmpezo.trim(),
-                    cuando_termino: cuandoTermino.trim() ? cuandoTermino.trim() : null,
+                    territorio_completado: territorioCompletado.trim(),
+                    por_terminar: esNoCompletado ? porTerminarTexto : null,
+                    fecha: fecha.trim(),
                     conductor: conductor.trim(),
                 }),
             })
@@ -88,8 +112,9 @@ export function FormularioTerritorios({
 
             setNumeroTerritorio("")
             setManzanasSeleccionadas([])
-            setCuandoEmpezo("")
-            setCuandoTermino("")
+            setTerritorioCompletado("")
+            setPorTerminarSeleccionadas([])
+            setFecha("")
             setConductor("")
             setMensajeEstado({
                 tipo: "ok",
@@ -127,7 +152,7 @@ export function FormularioTerritorios({
             <div className="space-y-1.5 min-w-0">
                 <div className="flex items-center justify-between">
                     <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
-                        Manzanas terminadas
+                        Manzanas hechas
                     </label>
                     {manzanasTexto && (
                         <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
@@ -146,8 +171,8 @@ export function FormularioTerritorios({
                                 onClick={() => toggleManzana(letra)}
                                 aria-pressed={activa}
                                 className={`py-2.5 rounded-xl border text-base font-bold transition-colors cursor-pointer ${activa
-                                        ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
-                                        : "bg-slate-50 dark:bg-zinc-800/70 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:border-indigo-500"
+                                    ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
+                                    : "bg-slate-50 dark:bg-zinc-800/70 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:border-indigo-500"
                                     }`}
                             >
                                 {letra}
@@ -159,24 +184,76 @@ export function FormularioTerritorios({
 
             <div className="space-y-1.5 min-w-0">
                 <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
-                    Cuándo empezó
+                    ¿Se completó el territorio?
                 </label>
-                <input
-                    type="date"
-                    value={cuandoEmpezo}
-                    onChange={(e) => setCuandoEmpezo(e.target.value)}
-                    className="w-full max-w-full min-w-0 box-border px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
-                />
+                <div className="grid grid-cols-2 gap-2">
+                    {ESTADOS_TERRITORIO.map((opcion) => {
+                        const seleccionado = territorioCompletado === opcion
+                        const esCompletado = opcion === "Completado"
+
+                        return (
+                            <button
+                                key={opcion}
+                                type="button"
+                                onClick={() => handleSeleccionarEstado(opcion)}
+                                aria-pressed={seleccionado}
+                                className={`py-2.5 px-3 rounded-xl border text-sm font-bold transition-colors cursor-pointer ${seleccionado
+                                    ? esCompletado
+                                        ? "bg-emerald-600 border-emerald-600 text-white shadow-sm"
+                                        : "bg-amber-600 border-amber-600 text-white shadow-sm"
+                                    : "bg-slate-50 dark:bg-zinc-800/70 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:border-indigo-500"
+                                    }`}
+                            >
+                                {opcion}
+                            </button>
+                        )
+                    })}
+                </div>
             </div>
+
+            {esNoCompletado && (
+                <div className="space-y-1.5 min-w-0 p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/50">
+                    <div className="flex items-center justify-between">
+                        <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
+                            Manzanas por terminar
+                        </label>
+                        {porTerminarTexto && (
+                            <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                                {porTerminarTexto}
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="grid grid-cols-5 gap-2">
+                        {LETRAS_MANZANAS.map((letra) => {
+                            const activa = porTerminarSeleccionadas.includes(letra)
+                            return (
+                                <button
+                                    key={letra}
+                                    type="button"
+                                    onClick={() => togglePorTerminar(letra)}
+                                    aria-pressed={activa}
+                                    className={`py-2.5 rounded-xl border text-base font-bold transition-colors cursor-pointer ${activa
+                                        ? "bg-amber-600 border-amber-600 text-white shadow-sm"
+                                        : "bg-white dark:bg-zinc-800/70 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:border-amber-500"
+                                        }`}
+                                >
+                                    {letra}
+                                </button>
+                            )
+                        })}
+                    </div>
+                </div>
+            )}
 
             <div className="space-y-1.5 min-w-0">
                 <label className="block text-sm font-bold text-slate-700 dark:text-zinc-200">
-                    Cuándo terminó
+                    Fecha
                 </label>
                 <input
                     type="date"
-                    value={cuandoTermino}
-                    onChange={(e) => setCuandoTermino(e.target.value)}
+                    value={fecha}
+                    onChange={(e) => setFecha(e.target.value)}
                     className="w-full max-w-full min-w-0 box-border px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
                 />
             </div>
@@ -205,8 +282,8 @@ export function FormularioTerritorios({
             {mensajeEstado && (
                 <p
                     className={`text-sm font-bold break-words ${mensajeEstado.tipo === "ok"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-red-500"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-red-500"
                         }`}
                 >
                     {mensajeEstado.texto}

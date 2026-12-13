@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 
-const GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbw3sYT7qEKr1NL-pMQihW8FVcx0WpSaBTuEyfjoeJ3f9u8HcctSbMapvRMn5CIvYyBO/exec"
+const GOOGLE_SHEETS_WEBHOOK_URL =
+    "https://script.google.com/macros/s/AKfycbw3sYT7qEKr1NL-pMQihW8FVcx0WpSaBTuEyfjoeJ3f9u8HcctSbMapvRMn5CIvYyBO/exec"
+
 
 export async function POST(req: Request) {
     let body: Record<string, unknown>
@@ -18,25 +20,32 @@ export async function POST(req: Request) {
             spreadsheetId,
             numero_territorio,
             manzanas_terminadas,
-            cuando_empezo,
-            cuando_termino,
+            territorio_completado,
+            por_terminar,
+            fecha,
             conductor,
         } = body as {
             spreadsheetId?: string
             numero_territorio?: string
             manzanas_terminadas?: string
-            cuando_empezo?: string
-            cuando_termino?: string
+            territorio_completado?: string
+            por_terminar?: string | null
+            fecha?: string
             conductor?: string
         }
 
+        const esNoCompletado = territorio_completado?.trim() === "No completado"
+
         if (
+            !spreadsheetId?.trim() ||
             !numero_territorio?.trim() ||
             !manzanas_terminadas?.trim() ||
-            !cuando_empezo?.trim() ||
+            !territorio_completado?.trim() ||
+            (esNoCompletado && !por_terminar?.trim()) ||
+            !fecha?.trim() ||
             !conductor?.trim()
         ) {
-            return NextResponse.json({ error: "Faltan datos" }, { status: 400 })
+            return NextResponse.json({ error: "Faltan datos obligatorios." }, { status: 400 })
         }
 
         if (!GOOGLE_SHEETS_WEBHOOK_URL.trim()) {
@@ -50,22 +59,36 @@ export async function POST(req: Request) {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                spreadsheetId,
+                spreadsheetId: spreadsheetId.trim(),
                 sheetName: "Territorios",
                 row: {
                     numero_territorio: numero_territorio.trim(),
                     manzanas_terminadas: manzanas_terminadas.trim(),
-                    cuando_empezo: cuando_empezo.trim(),
-                    cuando_termino: cuando_termino?.trim() || "",
+                    territorio_completado: territorio_completado.trim(),
+                    por_terminar: esNoCompletado ? por_terminar!.trim() : "",
+                    fecha: fecha.trim(),
                     conductor: conductor.trim(),
                 },
             }),
         })
 
-        if (!res.ok) {
-            const detalle = await res.text().catch(() => "")
+        const textoRespuesta = await res.text().catch(() => "")
+        let gsData: { ok?: boolean; error?: string } = {}
+
+        try {
+            gsData = JSON.parse(textoRespuesta)
+        } catch {
             return NextResponse.json(
-                { error: `Error al guardar en Territorios (${res.status})`, detalle },
+                { error: "Google Apps Script no devolvió JSON válido.", detalle: textoRespuesta },
+                { status: 502 }
+            )
+        }
+
+        if (!res.ok || !gsData.ok) {
+            return NextResponse.json(
+                {
+                    error: gsData.error || `Error al guardar en Territorios (${res.status})`,
+                },
                 { status: 502 }
             )
         }
