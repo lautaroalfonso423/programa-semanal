@@ -24,7 +24,6 @@ type VistaReunion = 'entre_semana' | 'fin_semana' | 'fecha_eventos' | 'asignacio
 const TITULOS_PREDICACION: Record<VistaPredicacion, string> = {
     salidas: 'Salidas de Predicación',
     carrito: 'Carrito de Predicación',
-    territorio: "Territorios"
 };
 
 const TITULOS_REUNION: Record<VistaReunion, string> = {
