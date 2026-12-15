@@ -17,6 +17,7 @@ import FinDeSemana from '../components/Reunion/fin-semana';
 import Asignaciones from '../components/Reunion/asignaciones';
 import FechasEventos from '../components/Reunion/eventos';
 import { BotonMenuSidebar } from '../components/Home/BotonMenu';
+import { CodeModal } from '../components/Home/ModalAdmin';
 
 type VistaPredicacion = 'salidas' | 'carrito';
 type VistaReunion = 'entre_semana' | 'fin_semana' | 'fecha_eventos' | 'asignaciones';
@@ -33,7 +34,7 @@ const TITULOS_REUNION: Record<VistaReunion, string> = {
     asignaciones: 'Asignaciones',
 };
 
-export default function HomeView() {
+export default function UsersView() {
     const [isPanelOpen, setIsPanelOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<'reading' | 'tasks'>('reading');
     const [vistaPredi, setVistaPredi] = useState<VistaPredicacion | null>('salidas');
@@ -56,6 +57,13 @@ export default function HomeView() {
         : vistaReu
             ? TITULOS_REUNION[vistaReu]
             : 'Inicio';
+
+    const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
+
+    const handleCodeSubmit = () => {
+        console.log('Código ingresado:');
+        // Aquí pones tu lógica para verificar el código (ej. llamada a tu API)
+    };
 
     return (
         <div className="dark min-h-screen w-full bg-[var(--background)] text-[var(--foreground)] transition-colors duration-300 flex overflow-x-hidden font-sans relative text-base">
@@ -203,11 +211,23 @@ export default function HomeView() {
                             <span>Menu</span>
                         </button>
                     )}
-
-                    <h1 className="text-base sm:text-lg font-bold text-slate-700 dark:text-zinc-200 truncate">
-                        {tituloActual}
-                    </h1>
+                    <button
+                        type="button"
+                        onClick={() => setIsCodeModalOpen(true)}
+                        className="ml-auto flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-400 border border-slate-200/80 dark:border-zinc-700/80 transition-all shrink-0 cursor-pointer"
+                        title="Ingresar con código"
+                    >
+                        <span className="hidden sm:inline text-sm font-medium">Ingresar código</span>
+                        <UserCircle2 className="w-5 h-5 shrink-0" />
+                    </button>
                 </header>
+
+                {/* Modal independiente */}
+                <CodeModal
+                    isOpen={isCodeModalOpen}
+                    onClose={() => setIsCodeModalOpen(false)}
+                    onSubmit={handleCodeSubmit}
+                />
 
                 <div className="w-full pt-20 pb-10">
                     {vistaPredi === 'salidas' && <SalidasVista />}

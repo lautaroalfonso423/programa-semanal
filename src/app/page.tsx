@@ -1,5 +1,5 @@
-import HomeView from "../views/homeView";
+import UsersView from "../views/UsersView";
 
 export default function Home() {
-  return <HomeView></HomeView>
+    return <UsersView />
 }
