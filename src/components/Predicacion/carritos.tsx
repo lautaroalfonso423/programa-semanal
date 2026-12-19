@@ -1,59 +1,44 @@
 "use client"
 
-import { formatearFechaActual } from "@/src/lib/programaSalidas";
+import { formatearFechaActual } from "@/src/lib/programaSalidas"
 import { Calendar, MapPin, ShoppingBag, Sun, Sunset } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 
-type ItemCarrito = {
+type FilaCarrito = {
     Dia: string
     Fecha: string
     Horario_Mañana: string
     Horario_Tarde: string
-    Barranqueras?: string
-    "Carrito 1 Maña."?: string
-    "Carrito 2 Maña."?: string
-    "Carrito 3 Maña."?: string
-    "Carrito 1 Tarde"?: string
-    "Carrito 2 Tarde"?: string
-    "Carrito 3 Tarde"?: string
-    Vilelas?: string
-    "Carrito 1 Mañana"?: string
-    "Carrito 1 Tarde_Vile."?: string
+    Lugar: string
+    Asignados: string
+    Horario: string
+    Numero_Carrito: string
 }
 
-type TurnoCarrito = {
-    etiqueta: string
-    valor: string
+type BloqueLugar = {
+    lugar: string
+    horarioManana: string
+    horarioTarde: string
+    manana: { numero: string; asignados: string }[]
+    tarde: { numero: string; asignados: string }[]
 }
 
-function GrillaCarritos({
-    turnos,
-    estiloCard,
-}: {
-    turnos: TurnoCarrito[]
-    estiloCard: string
-}) {
-    const activos = turnos.filter((t) => Boolean(t.valor?.trim()))
-    if (activos.length === 0) return null
+type AsignacionAgrupada = {
+    fecha: string
+    lugares: BloqueLugar[]
+}
 
-    return (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {activos.map((turno) => (
-                <div key={turno.etiqueta} className={`p-3 rounded-xl border ${estiloCard}`}>
-                    <span className="text-[11px] font-bold uppercase block opacity-80">
-                        {turno.etiqueta}
-                    </span>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                        {turno.valor}
-                    </p>
-                </div>
-            ))}
-        </div>
-    )
+const normalizarTexto = (valor?: string) =>
+    (valor || "").replace(/\s+/g, " ").trim()
+
+const normalizarDia = (dia?: string) => {
+    const limpio = normalizarTexto(dia)
+    if (!limpio) return ""
+    return limpio.charAt(0).toUpperCase() + limpio.slice(1).toLowerCase()
 }
 
 export default function Carritos() {
-    const [carritos, setCarritos] = useState<ItemCarrito[]>([])
+    const [filas, setFilas] = useState<FilaCarrito[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [filtroDia, setFiltroDia] = useState<string>("")
@@ -69,16 +54,26 @@ export default function Carritos() {
                 )
                 if (!res.ok) throw new Error("No se encontraron datos")
 
-                const data: ItemCarrito[] = await res.json()
-                const filtradas = data
-                    .filter((item) => Boolean(item.Dia?.trim()))
+                const data: FilaCarrito[] = await res.json()
+                const limpias = data
                     .map((item) => ({
-                        ...item,
-                        Dia: item.Dia.trim(),
-                        Fecha: (item.Fecha || "").trim(),
+                        Dia: normalizarDia(item.Dia),
+                        Fecha: normalizarTexto(item.Fecha),
+                        Horario_Mañana: normalizarTexto(item.Horario_Mañana),
+                        Horario_Tarde: normalizarTexto(item.Horario_Tarde),
+                        Lugar: normalizarTexto(item.Lugar),
+                        Asignados: normalizarTexto(item.Asignados),
+                        Horario: normalizarTexto(item.Horario),
+                        Numero_Carrito: normalizarTexto(item.Numero_Carrito),
                     }))
+                    .filter(
+                        (item) =>
+                            Boolean(item.Dia) &&
+                            Boolean(item.Lugar) &&
+                            Boolean(item.Asignados)
+                    )
 
-                setCarritos(filtradas)
+                setFilas(limpias)
             } catch (err: any) {
                 setError(err.message || "Error al cargar los datos de carritos.")
             } finally {
@@ -90,14 +85,53 @@ export default function Carritos() {
     }, [])
 
     const diasDisponibles = useMemo(
-        () => Array.from(new Set(carritos.map((c) => c.Dia))),
-        [carritos]
+        () => Array.from(new Set(filas.map((f) => f.Dia))),
+        [filas]
     )
 
-    const itemsDelDia = useMemo(() => {
+    const gruposDelDia = useMemo<AsignacionAgrupada[]>(() => {
         if (!filtroDia) return []
-        return carritos.filter((item) => item.Dia === filtroDia)
-    }, [carritos, filtroDia])
+
+        const mapaFechas = new Map<string, Map<string, BloqueLugar>>()
+
+        for (const fila of filas) {
+            if (fila.Dia !== filtroDia) continue
+
+            const claveFecha = fila.Fecha || "Sin fecha"
+            if (!mapaFechas.has(claveFecha)) {
+                mapaFechas.set(claveFecha, new Map())
+            }
+
+            const mapaLugares = mapaFechas.get(claveFecha)!
+            if (!mapaLugares.has(fila.Lugar)) {
+                mapaLugares.set(fila.Lugar, {
+                    lugar: fila.Lugar,
+                    horarioManana: fila.Horario_Mañana,
+                    horarioTarde: fila.Horario_Tarde,
+                    manana: [],
+                    tarde: [],
+                })
+            }
+
+            const bloque = mapaLugares.get(fila.Lugar)!
+            const turno = fila.Horario.toLowerCase()
+            const entrada = {
+                numero: fila.Numero_Carrito || "Carrito",
+                asignados: fila.Asignados,
+            }
+
+            if (turno.includes("tarde")) {
+                bloque.tarde.push(entrada)
+            } else {
+                bloque.manana.push(entrada)
+            }
+        }
+
+        return Array.from(mapaFechas.entries()).map(([fecha, mapaLugares]) => ({
+            fecha: fecha === "Sin fecha" ? "" : fecha,
+            lugares: Array.from(mapaLugares.values()),
+        }))
+    }, [filas, filtroDia])
 
     if (loading) {
         return (
@@ -121,8 +155,7 @@ export default function Carritos() {
                 <ShoppingBag className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span>Predicación con Carritos</span>
             </div>
-            
-            {/* Botones circulares de días en una fila */}
+
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 {diasDisponibles.map((dia) => {
                     const activo = filtroDia === dia
@@ -135,11 +168,10 @@ export default function Carritos() {
                             title={dia}
                             aria-label={dia}
                             onClick={() => setFiltroDia(activo ? "" : dia)}
-                            className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-ls sm:text-sm font-bold border transition-all cursor-pointer select-none ${
-                                activo
-                                    ? "bg-indigo-600 text-white border-indigo-600 shadow-md scale-105"
-                                    : "bg-white dark:bg-[#182030] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-indigo-500/50"
-                            }`}
+                            className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-sm font-bold border transition-all cursor-pointer select-none ${activo
+                                ? "bg-indigo-600 text-white border-indigo-600 shadow-md scale-105"
+                                : "bg-white dark:bg-[#182030] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-indigo-500/50"
+                                }`}
                         >
                             {etiquetaCorta}
                         </button>
@@ -147,11 +179,10 @@ export default function Carritos() {
                 })}
             </div>
 
-             <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white dark:bg-[#182030] border border-slate-200 dark:border-slate-800 text-base font-semibold text-slate-800 dark:text-slate-100 shadow-sm">
+            <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white dark:bg-[#182030] border border-slate-200 dark:border-slate-800 text-base font-semibold text-slate-800 dark:text-slate-100 shadow-sm">
                 <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span>{formatearFechaActual()}</span>
             </div>
-
 
             {filtroDia && (
                 <div className="space-y-6">
@@ -162,136 +193,82 @@ export default function Carritos() {
                         </h2>
                     </div>
 
-                    {itemsDelDia.map((element, idx) => {
-                        const mananaBarranqueras: TurnoCarrito[] = [
-                            { etiqueta: "Carrito 1", valor: element["Carrito 1 Maña."] || "" },
-                            { etiqueta: "Carrito 2", valor: element["Carrito 2 Maña."] || "" },
-                            { etiqueta: "Carrito 3", valor: element["Carrito 3 Maña."] || "" },
-                        ]
-
-                        const tardeBarranqueras: TurnoCarrito[] = [
-                            { etiqueta: "Carrito 1", valor: element["Carrito 1 Tarde"] || "" },
-                            { etiqueta: "Carrito 2", valor: element["Carrito 2 Tarde"] || "" },
-                            { etiqueta: "Carrito 3", valor: element["Carrito 3 Tarde"] || "" },
-                        ]
-
-                        const tieneBarranqueras =
-                            mananaBarranqueras.some((t) => t.valor.trim()) ||
-                            tardeBarranqueras.some((t) => t.valor.trim())
-
-                        const vilelasManana = element["Carrito 1 Mañana"]?.trim() || ""
-                        const vilelasTarde = element["Carrito 1 Tarde_Vile."]?.trim() || ""
-                        const tieneVilelas = Boolean(vilelasManana || vilelasTarde)
-
-                        return (
-                            <div
-                                key={`${element.Dia}-${element.Fecha}-${idx}`}
-                                className="rounded-2xl bg-white dark:bg-[#182030]/60 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm"
-                            >
-                                <div className="flex items-center justify-between px-5 py-3.5 bg-indigo-500/10 border-b border-indigo-500/20">
-                                    <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 uppercase">
-                                        {element.Dia}
+                    {gruposDelDia.map((grupo, gIdx) => (
+                        <div
+                            key={`${filtroDia}-${grupo.fecha || gIdx}`}
+                            className="rounded-2xl bg-white dark:bg-[#182030]/60 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm"
+                        >
+                            <div className="flex items-center justify-between px-5 py-3.5 bg-indigo-500/10 border-b border-indigo-500/20">
+                                <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 uppercase">
+                                    {filtroDia}
+                                </span>
+                                {grupo.fecha && (
+                                    <span className="text-sm sm:text-base font-bold px-3 py-1 rounded-full bg-indigo-600 text-white shadow-sm">
+                                        {grupo.fecha}
                                     </span>
-                                    {element.Fecha && (
-                                        <span className="text-sm sm:text-base font-bold px-3 py-1 rounded-full bg-indigo-600 text-white shadow-sm">
-                                            {element.Fecha}
-                                        </span>
-                                    )}
-                                </div>
-
-                                <div className="p-4 sm:p-5 space-y-6">
-                                    {/* BARRANQUERAS */}
-                                    <div className="space-y-4">
-                                        <div className="flex items-center gap-2 pb-1.5 border-b font-bold text-base uppercase">
-                                            <MapPin className="w-4 h-4 shrink-0" />
-                                            <span>
-                                                {element.Barranqueras?.trim() ||
-                                                    'Barranqueras (PLAZA DE LA INTEGRACIÓN "REGIMIENTO")'}
-                                            </span>
-                                        </div>
-
-                                        {!tieneBarranqueras ? (
-                                            <p className="text-xs sm:text-sm text-slate-400 dark:text-zinc-500 italic pl-2">
-                                                Sin asignaciones programadas.
-                                            </p>
-                                        ) : (
-                                            <div className="space-y-4">
-                                                {mananaBarranqueras.some((t) => t.valor.trim()) && (
-                                                    <div className="space-y-2">
-                                                        <span className="text-sm font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1">
-                                                            <Sun className="w-3.5 h-3.5" />
-                                                            Mañana {element.Horario_Mañana}
-                                                        </span>
-                                                        <GrillaCarritos
-                                                            turnos={mananaBarranqueras}
-                                                            estiloCard="bg-amber-500/5 dark:bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-300"
-                                                        />
-                                                    </div>
-                                                )}
-
-                                                {tardeBarranqueras.some((t) => t.valor.trim()) && (
-                                                    <div className="space-y-2">
-                                                        <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1">
-                                                            <Sunset className="w-3.5 h-3.5" />
-                                                            Tarde {element.Horario_Tarde}
-                                                        </span>
-                                                        <GrillaCarritos
-                                                            turnos={tardeBarranqueras}
-                                                            estiloCard="bg-indigo-500/5 dark:bg-indigo-500/10 border-indigo-500/20 text-indigo-700 dark:text-indigo-300"
-                                                        />
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* VILELAS */}
-                                    <div className="space-y-4 pt-2 border-slate-100 dark:border-slate-800">
-                                        <div className="flex items-center gap-2 pb-1.5 border-b font-bold text-base uppercase">
-                                            <MapPin className="w-4 h-4 shrink-0" />
-                                            <span>{element.Vilelas?.trim() || "Vilelas"}</span>
-                                        </div>
-
-                                        {!tieneVilelas ? (
-                                            <p className="text-xs sm:text-sm text-slate-400 dark:text-zinc-500 italic pl-2">
-                                                Sin asignaciones programadas.
-                                            </p>
-                                        ) : (
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                {vilelasManana && (
-                                                    <div className="space-y-1.5">
-                                                        <span className="text-sm font-bold text-yellow-700 dark:text-yellow-300 uppercase flex items-center gap-1">
-                                                            <Sun className="w-3.5 h-3.5" />
-                                                            Mañana {element.Horario_Mañana}
-                                                        </span>
-                                                        <div className="p-3 rounded-xl bg-yellow-500/5 dark:bg-yellow-500/10 border border-yellow-500/20">
-                                                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                                                                {vilelasManana}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {vilelasTarde && (
-                                                    <div className="space-y-1.5">
-                                                        <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300 uppercase flex items-center gap-1">
-                                                            <Sunset className="w-3.5 h-3.5" />
-                                                            Tarde {element.Horario_Tarde}
-                                                        </span>
-                                                        <div className="p-3 rounded-xl bg-emerald-500/5 dark:bg-indigo-500/10 border border-emerald-500/20">
-                                                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                                                                {vilelasTarde}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
+                                )}
                             </div>
-                        )
-                    })}
+
+                            <div className="p-4 sm:p-5 space-y-6">
+                                {grupo.lugares.map((bloque) => (
+                                    <div key={bloque.lugar} className="space-y-4">
+                                        <div className="flex items-center gap-2 pb-1.5 border-b font-bold text-base uppercase">
+                                            <MapPin className="w-4 h-4 shrink-0" />
+                                            <span>{bloque.lugar}</span>
+                                        </div>
+
+                                        {bloque.manana.length > 0 && (
+                                            <div className="space-y-2">
+                                                <span className="text-sm font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1">
+                                                    <Sun className="w-3.5 h-3.5" />
+                                                    Mañana {bloque.horarioManana}
+                                                </span>
+                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                                    {bloque.manana.map((item, idx) => (
+                                                        <div
+                                                            key={`${bloque.lugar}-m-${idx}`}
+                                                            className="p-3 rounded-xl border bg-amber-500/5 dark:bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-300"
+                                                        >
+                                                            <span className="text-[11px] font-bold uppercase block opacity-80">
+                                                                {item.numero}
+                                                            </span>
+                                                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                                                {item.asignados}
+                                                            </p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {bloque.tarde.length > 0 && (
+                                            <div className="space-y-2">
+                                                <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1">
+                                                    <Sunset className="w-3.5 h-3.5" />
+                                                    Tarde {bloque.horarioTarde}
+                                                </span>
+                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                                    {bloque.tarde.map((item, idx) => (
+                                                        <div
+                                                            key={`${bloque.lugar}-t-${idx}`}
+                                                            className="p-3 rounded-xl border bg-indigo-500/5 dark:bg-indigo-500/10 border-indigo-500/20 text-indigo-700 dark:text-indigo-300"
+                                                        >
+                                                            <span className="text-[11px] font-bold uppercase block opacity-80">
+                                                                {item.numero}
+                                                            </span>
+                                                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                                                {item.asignados}
+                                                            </p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
                 </div>
             )}
         </div>

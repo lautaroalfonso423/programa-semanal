@@ -156,7 +156,7 @@ export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
                             placeholder="TTTT-TTTT-TTTT"
                             maxLength={14}
                             autoComplete="off"
-                            className={`w-full text-center font-mono text-xl sm:text-2xl tracking-[0.2em] uppercase py-3 px-4 rounded-xl border-2 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none ${error ? 'border-red-500' : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600'
+                            className={`w-full text-center font-mono text-ls sm:text-2xl tracking-[0.1em] uppercase py-1.5 px-2 rounded-xl border-2 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none ${error ? 'border-red-500' : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600'
                                 }`}
                         />
                     </div>
