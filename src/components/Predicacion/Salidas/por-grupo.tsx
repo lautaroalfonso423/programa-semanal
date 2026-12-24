@@ -1,13 +1,14 @@
 "use client"
 
 import { DIAS_DE_SEMANA } from "@/src/hooks/datos"
+import { useCongregacionRecursos } from "@/src/hooks/useCongregacionRecursos"
+import { urlTablaDesdeId } from "@/src/lib/congregacionConfig"
 import {
     construirUrlMapa,
     formatearFechaActual,
     SalidaBase,
-    SHEET_BASE_URL,
 } from "@/src/lib/programaSalidas"
-import { Calendar, ClipboardList, FormInput, X } from "lucide-react"
+import { Calendar, ClipboardList, X } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { VisualizadorTerritorio } from "./visualizadorTerritorio"
 import { FiltroDias } from "./filtroDesplegable"
@@ -15,7 +16,16 @@ import { FormularioTerritorios } from "../../../lib/formularioTerritorio"
 
 type SalidaGrupo = SalidaBase
 
+const TABLA_GRUPAL = "Tabla_Grupo"
+
 export default function PorGrupo() {
+    const {
+        recursos,
+        mapa,
+        cargando: cargandoRecursos,
+        error: errorRecursos,
+    } = useCongregacionRecursos()
+
     const [salidas, setSalidas] = useState<SalidaGrupo[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
@@ -23,13 +33,32 @@ export default function PorGrupo() {
     const [filtroDia, setFiltroDia] = useState<string>("")
     const [salidaParaFormulario, setSalidaParaFormulario] = useState<SalidaGrupo | null>(null)
 
+    const urlTabla = useMemo(
+        () => urlTablaDesdeId(recursos.predicacion_grupal?.valor, TABLA_GRUPAL),
+        [recursos.predicacion_grupal?.valor]
+    )
+
     useEffect(() => {
+        if (cargandoRecursos) return
+
+        if (errorRecursos) {
+            setError(errorRecursos)
+            setLoading(false)
+            return
+        }
+
+        if (!urlTabla) {
+            setError("No hay tabla configurada para las salidas por grupos.")
+            setLoading(false)
+            return
+        }
+
         const cargarDatos = async () => {
             try {
                 setLoading(true)
                 setError(null)
 
-                const res = await fetch(`${SHEET_BASE_URL}/Tabla_Grupo`)
+                const res = await fetch(urlTabla)
                 if (!res.ok) throw new Error("No se pudieron traer los datos desde el servidor.")
 
                 const data = await res.json()
@@ -56,7 +85,7 @@ export default function PorGrupo() {
         }
 
         cargarDatos()
-    }, [])
+    }, [urlTabla, cargandoRecursos, errorRecursos])
 
     const salidasFiltradas = useMemo(() => {
         if (!filtroDia) return []
@@ -68,11 +97,11 @@ export default function PorGrupo() {
     }, [salidas, filtroDia])
 
     const handleSelectTerritory = (territorioVal: string, linkVal: string) => {
-        setMapUrl(construirUrlMapa(territorioVal, linkVal))
+        setMapUrl(construirUrlMapa(territorioVal, linkVal || mapa?.valor || ""))
         document.getElementById("visualizador-mapa")?.scrollIntoView({ behavior: "smooth", block: "start" })
     }
 
-    if (loading) {
+    if (loading || cargandoRecursos) {
         return <p className="text-base text-slate-600 dark:text-slate-400 p-6 font-medium">Cargando la Base de Datos...</p>
     }
 
@@ -100,13 +129,11 @@ export default function PorGrupo() {
     return (
         <div className="space-y-6">
             <VisualizadorTerritorio mapUrl={mapUrl} />
-
             <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white dark:bg-[#182030] border border-slate-200 dark:border-slate-800 text-base font-semibold text-slate-800 dark:text-slate-100 shadow-sm">
                 <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span>{formatearFechaActual()}</span>
             </div>
 
-            {/* Botones de días debajo del visualizador */}
             <FiltroDias valor={filtroDia} onChange={setFiltroDia} />
 
             {filtroDia && (
@@ -165,7 +192,6 @@ export default function PorGrupo() {
                                             {element.Conductor || ""}
                                         </p>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 my-2">
-                                            {/* Bloque Territorio Principal */}
                                             <div className="p-3 rounded-lg border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/30 dark:bg-indigo-950/20">
                                                 <p>
                                                     <strong className="font-bold text-slate-900 dark:text-slate-100">Territorio Principal:</strong>{" "}
@@ -182,7 +208,6 @@ export default function PorGrupo() {
                                                 </p>
                                             </div>
 
-                                            {/* Bloque Territorio Secundario */}
                                             <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40">
                                                 <p>
                                                     <strong className="font-bold text-slate-900 dark:text-slate-100">Territorio Secundario:</strong>{" "}

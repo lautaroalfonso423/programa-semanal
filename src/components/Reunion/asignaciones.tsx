@@ -1,8 +1,10 @@
 "use client"
 
-import { LISTA_NOMBRES } from "@/src/hooks/datos";
-import { Calendar, Sparkles, UserCheck, Mic, Video, Search } from "lucide-react"
-import { useEffect, useState, useMemo } from "react"
+import { LISTA_NOMBRES } from "@/src/hooks/datos"
+import { useCongregacionRecursos } from "@/src/hooks/useCongregacionRecursos"
+import { urlTablaDesdeId } from "@/src/lib/congregacionConfig"
+import { Calendar, Mic, Search, Sparkles, UserCheck, Video } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
 
 type AsignacionItem = {
     Mes: string
@@ -20,35 +22,73 @@ type AsignacionItem = {
     Grupo: string
 }
 
+const TABLA_ASIGNACIONES = "Asignaciones"
+const DIAS_ORDEN = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"]
 
+const normalizarDia = (dia?: string) =>
+    (dia || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase()
+
+function parsearFechaTexto(fechaStr?: string): Date | null {
+    if (!fechaStr) return null
+    const limpio = fechaStr.trim()
+
+    const matchSlash = limpio.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?$/)
+    if (matchSlash) {
+        const dia = Number(matchSlash[1])
+        const mes = Number(matchSlash[2]) - 1
+        const anioRaw = matchSlash[3] ? Number(matchSlash[3]) : new Date().getFullYear()
+        const anio = anioRaw < 100 ? 2000 + anioRaw : anioRaw
+        const d = new Date(anio, mes, dia)
+        if (!Number.isNaN(d.getTime())) return d
+    }
+
+    const parsed = new Date(limpio)
+    return Number.isNaN(parsed.getTime()) ? null : parsed
+}
 
 export default function Asignaciones() {
+    const { recursos, cargando: cargandoRecursos, error: errorRecursos } = useCongregacionRecursos()
+
     const [asignaciones, setAsignaciones] = useState<AsignacionItem[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    const [vista, setVista] = useState<"actual" | "all">("actual")
+    const [filtroPersona, setFiltroPersona] = useState("")
 
-    // Estados para los filtros
-    const [filtroFecha, setFiltroFecha] = useState<string>("")
-    const [filtroDia, setFiltroDia] = useState<string>("")
-    const [filtroPersona, setFiltroPersona] = useState<string>("")
+    const urlTabla = useMemo(
+        () => urlTablaDesdeId(recursos.asignaciones?.valor, TABLA_ASIGNACIONES),
+        [recursos.asignaciones?.valor]
+    )
 
     useEffect(() => {
+        if (cargandoRecursos) return
+
+        if (errorRecursos) {
+            setError(errorRecursos)
+            setLoading(false)
+            return
+        }
+
+        if (!urlTabla) {
+            setError("No hay tabla cargada para asignaciones.")
+            setLoading(false)
+            return
+        }
+
         const cargarDatos = async () => {
             try {
                 setLoading(true)
                 setError(null)
 
-                const url = `https://opensheet.elk.sh/1nI54IwM1Fa_uyQwgyuSoBnrp8whplw2HbQTOc2C8V5U/Asignaciones`
-                const res = await fetch(url)
+                const res = await fetch(urlTabla)
                 if (!res.ok) throw new Error("No se encontraron datos")
 
                 const data: AsignacionItem[] = await res.json()
-
-                const filtradas = data.filter(
-                    (item) => item.Mes && item.Mes.trim() !== "" && item.Fecha && item.Fecha.trim() !== ""
+                setAsignaciones(
+                    (Array.isArray(data) ? data : []).filter(
+                        (item) => item.Mes?.trim() && item.Fecha?.trim()
+                    )
                 )
-
-                setAsignaciones(filtradas)
             } catch (err: any) {
                 setError(err.message || "Error al cargar las asignaciones.")
             } finally {
@@ -57,31 +97,40 @@ export default function Asignaciones() {
         }
 
         cargarDatos()
-    }, [])
+    }, [urlTabla, cargandoRecursos, errorRecursos])
 
-    // Obtener listas únicas de Fechas y Días para los dropdowns
-    const fechasUnicas = useMemo(() => {
-        const setFechas = new Set(asignaciones.map((a) => a.Fecha?.trim()).filter(Boolean))
-        return Array.from(setFechas)
-    }, [asignaciones])
+    const itemsVisibles = useMemo(() => {
+        let base = asignaciones
 
-    const diasUnicos = useMemo(() => {
-        const setDias = new Set(asignaciones.map((a) => a.Dia?.trim()).filter(Boolean))
-        return Array.from(setDias)
-    }, [asignaciones])
+        if (vista === "actual") {
+            const hoy = new Date()
+            const hoyDiaNombre = DIAS_ORDEN[hoy.getDay()]
+            const inicioHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
 
-    // Aplicar filtros
-    const asignacionesFiltradas = useMemo(() => {
-        return asignaciones.filter((item) => {
-            // Filtro Fecha
-            if (filtroFecha && item.Fecha?.trim() !== filtroFecha) return false
+            const coincidenciasHoy = base.filter(
+                (item) => normalizarDia(item.Dia) === hoyDiaNombre
+            )
 
-            // Filtro Día
-            if (filtroDia && item.Dia?.trim().toLowerCase() !== filtroDia.toLowerCase()) return false
+            if (coincidenciasHoy.length > 0) {
+                const futurasOHoy = coincidenciasHoy.filter((item) => {
+                    const f = parsearFechaTexto(item.Fecha)
+                    return !f || f >= inicioHoy
+                })
+                base = futurasOHoy.length > 0 ? futurasOHoy.slice(0, 1) : coincidenciasHoy.slice(-1)
+            } else {
+                const conFecha = base
+                    .map((item) => ({ item, fechaObj: parsearFechaTexto(item.Fecha) }))
+                    .filter((x) => x.fechaObj !== null)
+                    .sort((a, b) => a.fechaObj!.getTime() - b.fechaObj!.getTime())
 
-            // Filtro Persona (Revisa en todos los campos de asignación)
-            if (filtroPersona) {
-                const query = filtroPersona.toLowerCase().trim()
+                const siguiente = conFecha.find((x) => x.fechaObj! >= inicioHoy)
+                base = siguiente ? [siguiente.item] : base.slice(0, 1)
+            }
+        }
+
+        if (filtroPersona.trim()) {
+            const query = filtroPersona.toLowerCase().trim()
+            base = base.filter((item) => {
                 const campos = [
                     item["Acom. Puerta"],
                     item["Acom. Estacionamiento"],
@@ -91,111 +140,78 @@ export default function Asignaciones() {
                     item.Plataforma,
                     item["Micro. 1"],
                     item["Micro. 2"],
-                    item.Limpieza
+                    item.Limpieza,
                 ]
-                const coincide = campos.some((val) => val && val.toLowerCase().includes(query))
-                if (!coincide) return false
-            }
+                return campos.some((val) => val && val.toLowerCase().includes(query))
+            })
+        }
 
-            return true
-        })
-    }, [asignaciones, filtroFecha, filtroDia, filtroPersona])
+        return base
+    }, [asignaciones, vista, filtroPersona])
 
-    if (loading) {
+    const asignacionesPorMes = useMemo(() => {
+        return itemsVisibles.reduce((acc, item) => {
+            const mes = item.Mes.trim()
+            if (!acc[mes]) acc[mes] = []
+            acc[mes].push(item)
+            return acc
+        }, {} as Record<string, AsignacionItem[]>)
+    }, [itemsVisibles])
+
+    if (loading || cargandoRecursos) {
         return (
-            <div className="flex justify-center items-center py-12">
-                <p className="text-sm text-slate-500 dark:text-zinc-400 animate-pulse">
-                    Cargando las Asignaciones...
-                </p>
-            </div>
+            <p className="text-ls sm:text-base text-slate-500 dark:text-zinc-400 py-12 text-center animate-pulse">
+                Cargando las Asignaciones...
+            </p>
         )
     }
 
     if (error) {
         return (
             <div className="max-w-md mx-auto mt-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-center">
-                <p className="text-xs text-red-500 font-medium">{error}</p>
+                <p className="text-ls sm:text-base text-red-500 font-medium">{error}</p>
             </div>
         )
     }
-
-    if (asignaciones.length === 0) {
-        return (
-            <div className="text-center py-12 px-4">
-                <p className="text-xs text-slate-500 dark:text-zinc-400">
-                    No hay asignaciones disponibles en este momento.
-                </p>
-            </div>
-        )
-    }
-
-    const asignacionesPorMes = asignacionesFiltradas.reduce((acc, item) => {
-        const mes = item.Mes.trim()
-        if (!acc[mes]) {
-            acc[mes] = []
-        }
-        acc[mes].push(item)
-        return acc
-    }, {} as Record<string, AsignacionItem[]>)
 
     return (
-        <div className="max-w-2xl mx-auto px-3 sm:px-6 py-6 space-y-6">
-            {/* Cabecera Principal */}
+        <div className="max-w-2xl mx-auto px-3 sm:px-6 py-6 space-y-6 text-ls sm:text-base">
             <div className="flex justify-center">
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700/80 text-ls sm:text-sm font-semibold text-slate-800 dark:text-zinc-100 shadow-sm backdrop-blur-sm">
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700/80 text-sm sm:text-sm font-semibold text-slate-800 dark:text-zinc-100 shadow-sm backdrop-blur-sm">
                     <Calendar className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                     <span>Programa de Asignaciones</span>
                 </div>
             </div>
 
-            {/* SECCIÓN DE FILTROS */}
-            <div className="bg-white dark:bg-zinc-900/80 border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 rounded-2xl shadow-md space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Filtro por Fecha */}
-                    <div className="text-center">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5 text-center">
-                            Filtrar por Fecha
-                        </label>
-                        <select
-                            value={filtroFecha}
-                            onChange={(e) => setFiltroFecha(e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 border border-slate-300 dark:border-zinc-700 rounded-xl text-sm sm:text-base py-3 px-3 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-center cursor-pointer appearance-none text-center-last"
-                        >
-                            <option value="" className="text-center">📅 Todas las fechas</option>
-                            {fechasUnicas.map((fecha) => (
-                                <option key={fecha} value={fecha} className="text-center">
-                                    {fecha}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
-                    {/* Filtro por Día */}
-                    <div className="text-center">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5 text-center">
-                            Filtrar por Día
-                        </label>
-                        <select
-                            value={filtroDia}
-                            onChange={(e) => setFiltroDia(e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 border border-slate-300 dark:border-zinc-700 rounded-xl text-sm sm:text-base py-3 px-3 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-center cursor-pointer appearance-none text-center-last"
-                        >
-                            <option value="" className="text-center">🗓️ Todos los días</option>
-                            {diasUnicos.map((dia) => (
-                                <option key={dia} value={dia} className="text-center">
-                                    {dia}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+            <div className="bg-white dark:bg-zinc-900/80 border border-slate-200/80 dark:border-zinc-800 p-4 rounded-2xl shadow-md space-y-4">
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-zinc-800">
+                    <button
+                        type="button"
+                        onClick={() => setVista("actual")}
+                        className={`py-2.5 px-3 rounded-lg text-ls sm:text-base font-bold transition-all cursor-pointer ${vista === "actual"
+                            ? "bg-indigo-600 text-white shadow-sm"
+                            : "text-slate-600 dark:text-zinc-300 hover:text-slate-900"
+                            }`}
+                    >
+                        Actual
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setVista("all")}
+                        className={`py-2.5 px-3 rounded-lg text-ls sm:text-base font-bold transition-all cursor-pointer ${vista === "all"
+                            ? "bg-indigo-600 text-white shadow-sm"
+                            : "text-slate-600 dark:text-zinc-300 hover:text-slate-900"
+                            }`}
+                    >
+                        Todo
+                    </button>
                 </div>
 
-                {/* Buscador de Persona con datalist sugerido */}
-                <div className="text-center">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5 text-center">
-                        Buscar por Nombre / Hermano
+                <div>
+                    <label className="block text-sm sm:text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5 text-center">
+                        Buscar por Nombre
                     </label>
-                    <div className="relative flex items-center justify-center">
+                    <div className="relative flex items-center">
                         <Search className="w-5 h-5 text-slate-400 dark:text-zinc-500 absolute left-3 pointer-events-none" />
                         <input
                             type="text"
@@ -203,8 +219,17 @@ export default function Asignaciones() {
                             placeholder="Escribe o selecciona un nombre..."
                             value={filtroPersona}
                             onChange={(e) => setFiltroPersona(e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 border border-slate-300 dark:border-zinc-700 rounded-xl text-sm sm:text-base py-3 pl-10 pr-4 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-400 dark:placeholder:text-zinc-500 text-center"
+                            className="w-full bg-slate-50 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 border border-slate-300 dark:border-zinc-700 rounded-xl text-ls sm:text-base py-2.5 pl-10 pr-9 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-center"
                         />
+                        {filtroPersona && (
+                            <button
+                                type="button"
+                                onClick={() => setFiltroPersona("")}
+                                className="absolute right-3 text-ls sm:text-base font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                            >
+                                ✕
+                            </button>
+                        )}
                         <datalist id="lista-hermanos">
                             {LISTA_NOMBRES.map((nombre) => (
                                 <option key={nombre} value={nombre} />
@@ -212,120 +237,85 @@ export default function Asignaciones() {
                         </datalist>
                     </div>
                 </div>
-
-                {/* Botón para limpiar filtros si hay alguno activo */}
-                {(filtroFecha || filtroDia || filtroPersona) && (
-                    <div className="flex justify-center pt-1">
-                        <button
-                            onClick={() => {
-                                setFiltroFecha("")
-                                setFiltroDia("")
-                                setFiltroPersona("")
-                            }}
-                            className="text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 font-bold hover:underline py-1.5 px-3 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/50"
-                        >
-                            ✕ Limpiar todos los filtros
-                        </button>
-                    </div>
-                )}
             </div>
 
-            {/* Listado agrupado por Mes */}
             {Object.keys(asignacionesPorMes).length === 0 ? (
                 <div className="text-center py-8 bg-slate-50 dark:bg-zinc-900/40 rounded-2xl border border-dashed border-slate-300 dark:border-zinc-800">
-                    <p className="text-ls sm:text-sm text-slate-500 dark:text-zinc-400">
-                        No se encontraron asignaciones que coincidan con la búsqueda.
+                    <p className="text-ls sm:text-base text-slate-500 dark:text-zinc-400">
+                        No hay asignaciones para mostrar.
                     </p>
                 </div>
             ) : (
                 Object.entries(asignacionesPorMes).map(([mes, items]) => (
                     <div key={mes} className="space-y-4">
-                        {/* Título de Mes centrado y elegante */}
                         <div className="flex items-center gap-3 pt-2">
-                            <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-                                <Sparkles className="w-4 h-4" />
-                            </div>
-                            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-zinc-100 uppercase tracking-wider">
+                            <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-zinc-100 uppercase tracking-wider">
                                 {mes}
                             </h2>
                             <div className="flex-1 h-px bg-slate-200 dark:bg-zinc-800" />
                         </div>
 
-                        {/* Tarjetas de Asignación */}
                         <div className="space-y-4">
                             {items.map((element, idx) => (
                                 <div
                                     key={idx}
-                                    className="rounded-2xl bg-white dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800/80 shadow-md overflow-hidden transition-all hover:border-indigo-500/40"
+                                    className="rounded-2xl bg-white dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800/80 shadow-md overflow-hidden"
                                 >
-                                    {/* Header de la Fecha */}
-                                    <div className="flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-indigo-500/15 via-indigo-500/5 to-transparent border-b border-slate-200/60 dark:border-zinc-800">
-                                        <div className="flex items-center gap-3">
-                                            <div className="p-2 rounded-xl bg-indigo-600 text-white shadow-sm">
-                                                <CalendarDaysIcon className="w-5 h-5" />
-                                            </div>
-                                            <div>
-                                                <span className="text-base sm:text-lg font-black text-indigo-950 dark:text-indigo-200 tracking-tight block">
-                                                    {element.Fecha || ""}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <span className="text-base font-bold px-3 py-1 rounded-full bg-indigo-600 text-white shadow-sm">
+                                    <div className="flex items-center justify-between px-4 py-3.5 bg-indigo-500/10 border-b border-slate-200/60 dark:border-zinc-800">
+                                        <span className="text-lg sm:text-xl font-black text-indigo-950 dark:text-indigo-200">
+                                            {element.Fecha}
+                                        </span>
+                                        <span className="text-ls sm:text-base font-bold px-3.5 py-1 rounded-full bg-indigo-600 text-white">
                                             {element.Dia}
                                         </span>
                                     </div>
 
-                                    {/* Cuerpo de Asignaciones */}
-                                    <div className="p-4 sm:p-5 space-y-3.5 text-ls sm:text-sm">
-                                        {/* Acomodadores */}
-                                        <div className="space-y-1">
-                                            <span className="text-[14px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                                                <UserCheck className="w-3.5 h-3.5" /> Acomodadores
+                                    <div className="p-4 sm:p-5 space-y-4 text-ls sm:text-base">
+                                        <div className="space-y-1.5">
+                                            <span className="text-ls sm:text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                                                <UserCheck className="w-4 h-4" /> Acomodadores
                                             </span>
                                             <div className="pl-5 space-y-1 text-slate-700 dark:text-zinc-300">
-                                                <p><span className="text-slate-400 dark:text-zinc-500">Puerta:</span> <strong className="text-slate-900 dark:text-zinc-100 font-bold text-ls sm:text-sm">{element["Acom. Puerta"] || "—"}</strong></p>
-                                                <p><span className="text-slate-400 dark:text-zinc-500">Estacionamiento:</span> <strong className="text-slate-900 dark:text-zinc-100 font-bold text-ls sm:text-sm">{element["Acom. Estacionamiento"] || "—"}</strong></p>
-                                                <p><span className="text-slate-400 dark:text-zinc-500">Auditorio:</span> <strong className="text-slate-900 dark:text-zinc-100 font-bold text-ls sm:text-sm">{element["Acom. Auditorio"] || "—"}</strong></p>
+                                                <p><span className="text-slate-400">Puerta:</span> <strong>{element["Acom. Puerta"] || "—"}</strong></p>
+                                                <p><span className="text-slate-400">Estacionamiento:</span> <strong>{element["Acom. Estacionamiento"] || "—"}</strong></p>
+                                                <p><span className="text-slate-400">Auditorio:</span> <strong>{element["Acom. Auditorio"] || "—"}</strong></p>
                                             </div>
                                         </div>
 
-                                        {/* Audio y Video */}
-                                        <div className="space-y-1 pt-1.5 border-t border-slate-100 dark:border-zinc-800/60">
-                                            <span className="text-[14px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                                                <Video className="w-3.5 h-3.5" /> Audio y Video
+                                        <div className="space-y-1.5 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
+                                            <span className="text-ls sm:text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                                                <Video className="w-4 h-4" /> Audio y Video
                                             </span>
                                             <div className="pl-5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-700 dark:text-zinc-300">
-                                                <p><span className="text-slate-400 dark:text-zinc-500">Audio:</span> <strong className="text-slate-900 dark:text-zinc-100 font-bold text-ls sm:text-sm">{element.Audio || "—"}</strong></p>
-                                                <p><span className="text-slate-400 dark:text-zinc-500">Video:</span> <strong className="text-slate-900 dark:text-zinc-100 font-bold text-ls sm:text-sm">{element.Video || "—"}</strong></p>
+                                                <p><span className="text-slate-400">Audio:</span> <strong>{element.Audio || "—"}</strong></p>
+                                                <p><span className="text-slate-400">Video:</span> <strong>{element.Video || "—"}</strong></p>
                                             </div>
                                         </div>
 
-                                        {/* Plataforma y Micrófonos */}
-                                        <div className="space-y-1 pt-1.5 border-t border-slate-100 dark:border-zinc-800/60">
-                                            <span className="text-[14px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                                                <Mic className="w-3.5 h-3.5" /> Plataforma y Micrófonos
+                                        <div className="space-y-1.5 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
+                                            <span className="text-ls sm:text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                                                <Mic className="w-4 h-4" /> Plataforma y Micrófonos
                                             </span>
                                             <div className="pl-5 space-y-1 text-slate-700 dark:text-zinc-300">
-                                                <p><span className="text-slate-400 dark:text-zinc-500">Plataforma:</span> <strong className="text-slate-900 dark:text-zinc-100 font-bold text-ls sm:text-sm">{element.Plataforma || "—"}</strong></p>
-                                                <div className="grid grid-cols-2 gap-1 pt-0.5">
-                                                    <p><span className="text-slate-400 dark:text-zinc-500">Microfono 1:</span> <strong className="text-slate-900 dark:text-zinc-100 font-bold text-ls sm:text-sm">{element["Micro. 1"] || "—"}</strong></p>
-                                                    <p><span className="text-slate-400 dark:text-zinc-500">Microfono 2:</span> <strong className="text-slate-900 dark:text-zinc-100 font-bold text-ls sm:text-sm">{element["Micro. 2"] || "—"}</strong></p>
+                                                <p><span className="text-slate-400">Plataforma:</span> <strong>{element.Plataforma || "—"}</strong></p>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                                                    <p><span className="text-slate-400">Micrófono 1:</span> <strong>{element["Micro. 1"] || "—"}</strong></p>
+                                                    <p><span className="text-slate-400">Micrófono 2:</span> <strong>{element["Micro. 2"] || "—"}</strong></p>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        {/* Limpieza (y Grupo) */}
-                                        {element.Limpieza && element.Limpieza.trim() !== "" && (
-                                            <div className="pt-2.5 mt-2.5 border-t border-slate-100 dark:border-zinc-800/60 flex items-center justify-between">
-                                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Limpieza</span>
-                                                <span className="text-sm font-bold px-1 py-1 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                                    {element.Limpieza}
+                                        {element.Limpieza?.trim() && (
+                                            <div className="pt-3 border-t border-slate-100 dark:border-zinc-800/60 flex items-center justify-between gap-2 text-ls sm:text-base">
+                                                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                                    Limpieza: {element.Limpieza}
                                                 </span>
-
-                                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Grupo</span>
-                                                <span className="text-sm font-bold px-1 py-1 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                                    {element.Grupo}
-                                                </span>
+                                                {element.Grupo && (
+                                                    <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                                                        Grupo: {element.Grupo}
+                                                    </span>
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -336,33 +326,5 @@ export default function Asignaciones() {
                 ))
             )}
         </div>
-    )
-}
-
-function CalendarDaysIcon(props: React.SVGProps<SVGSVGElement>) {
-    return (
-        <svg
-            {...props}
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        >
-            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-            <line x1="16" x2="16" y1="2" y2="6" />
-            <line x1="8" x2="8" y1="2" y2="6" />
-            <line x1="3" x2="21" y1="10" y2="10" />
-            <path d="M8 14h.01" />
-            <path d="M12 14h.01" />
-            <path d="M16 14h.01" />
-            <path d="M8 18h.01" />
-            <path d="M12 18h.01" />
-            <path d="M16 18h.01" />
-        </svg>
     )
 }

@@ -5,10 +5,8 @@ import {
     Calendar,
     BookOpen,
     X,
-    PanelLeftOpen,
     CalendarDays,
     UserCircle2,
-    Map,
 } from 'lucide-react';
 import SalidasVista from '../components/Predicacion/salidasVista';
 import Carritos from '../components/Predicacion/carritos';
@@ -18,6 +16,8 @@ import Asignaciones from '../components/Reunion/asignaciones';
 import FechasEventos from '../components/Reunion/eventos';
 import { BotonMenuSidebar } from '../components/Home/BotonMenu';
 import { CodeModal } from '../components/Home/ModalAdmin';
+import { HeaderUsuario } from '../components/Home/HeaderUsuario';
+import { useUsuarioGuardado } from '@/src/hooks/useUsuarioGuardado';
 
 type VistaPredicacion = 'salidas' | 'carrito';
 type VistaReunion = 'entre_semana' | 'fin_semana' | 'fecha_eventos' | 'asignaciones';
@@ -35,10 +35,12 @@ const TITULOS_REUNION: Record<VistaReunion, string> = {
 };
 
 export default function UsersView() {
+    const { usuario } = useUsuarioGuardado();
     const [isPanelOpen, setIsPanelOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<'reading' | 'tasks'>('reading');
     const [vistaPredi, setVistaPredi] = useState<VistaPredicacion | null>('salidas');
     const [vistaReu, setVistaReu] = useState<VistaReunion | null>(null);
+    const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
 
     const seleccionarPredicacion = (opcion: VistaPredicacion) => {
         setVistaPredi(opcion);
@@ -58,11 +60,8 @@ export default function UsersView() {
             ? TITULOS_REUNION[vistaReu]
             : 'Inicio';
 
-    const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
-
     const handleCodeSubmit = () => {
-        console.log('Código ingresado:');
-        // Aquí pones tu lógica para verificar el código (ej. llamada a tu API)
+        console.log('Código ingresado:', tituloActual);
     };
 
     return (
@@ -94,7 +93,9 @@ export default function UsersView() {
                             <h2 className="font-bold text-base sm:text-lg text-slate-900 dark:text-zinc-100">
                                 Programas Semanales
                             </h2>
-                            <p className="text-xs text-slate-500 dark:text-zinc-400">Cong. Sur Barranqueras</p>
+                            <p className="text-xs text-slate-500 dark:text-zinc-400">
+                                {usuario?.congregacion || 'Cong. Sur Barranqueras'}
+                            </p>
                         </div>
                     </div>
 
@@ -181,7 +182,7 @@ export default function UsersView() {
                 </div>
 
                 <div className="p-4 border-t border-slate-200 dark:border-zinc-800 text-center text-xs text-slate-400 dark:text-zinc-500">
-                    Cong. Sur Barranqueras • Edición 2026
+                    {usuario?.congregacion || 'Cong. Sur Barranqueras'} • Edición 2026
                 </div>
             </aside>
 
@@ -191,38 +192,13 @@ export default function UsersView() {
           ${isPanelOpen ? 'lg:pl-[360px]' : 'pl-0'}
         `}
             >
-                <header
-                    className={`
-            fixed top-0 right-0 z-30 transition-all duration-300
-            ${isPanelOpen ? 'left-0 lg:left-[360px]' : 'left-0'}
-            bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md
-            border-b border-slate-200 dark:border-zinc-800
-            px-4 py-3 flex items-center gap-3 shadow-sm
-          `}
-                >
-                    {!isPanelOpen && (
-                        <button
-                            type="button"
-                            onClick={() => setIsPanelOpen(true)}
-                            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-all flex items-center gap-2 text-ls sm:text-base font-semibold shadow-sm shrink-0 cursor-pointer"
-                            title="Abrir Panel"
-                        >
-                            <PanelLeftOpen className="w-5 h-5 shrink-0" />
-                            <span>Menu</span>
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        onClick={() => setIsCodeModalOpen(true)}
-                        className="ml-auto flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-400 border border-slate-200/80 dark:border-zinc-700/80 transition-all shrink-0 cursor-pointer"
-                        title="Ingresar con código"
-                    >
-                        <span className="hidden sm:inline text-sm font-medium">Ingresar código</span>
-                        <UserCircle2 className="w-5 h-5 shrink-0" />
-                    </button>
-                </header>
+                <HeaderUsuario
+                    isPanelOpen={isPanelOpen}
+                    usuario={usuario}
+                    onOpenPanel={() => setIsPanelOpen(true)}
+                    onOpenCodeModal={() => setIsCodeModalOpen(true)}
+                />
 
-                {/* Modal independiente */}
                 <CodeModal
                     isOpen={isCodeModalOpen}
                     onClose={() => setIsCodeModalOpen(false)}

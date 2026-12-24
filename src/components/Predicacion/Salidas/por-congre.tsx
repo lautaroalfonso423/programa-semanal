@@ -1,21 +1,32 @@
 "use client"
 
 import { DIAS_DE_SEMANA } from "@/src/hooks/datos"
+import { useCongregacionRecursos } from "@/src/hooks/useCongregacionRecursos"
+
 import {
     construirUrlMapa,
     formatearFechaActual,
     SalidaBase,
-    SHEET_BASE_URL,
 } from "@/src/lib/programaSalidas"
 import { Calendar, ClipboardList, X } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { VisualizadorTerritorio } from "./visualizadorTerritorio"
 import { FiltroDias } from "./filtroDesplegable"
 import { FormularioTerritorios } from "../../../lib/formularioTerritorio"
+import { urlTablaDesdeId } from "@/src/lib/congregacionConfig"
 
 type Salida = SalidaBase
 
+const TABLA_CONGREGACIONAL = "Tabla_General"
+
 export default function PorCongre() {
+    const {
+        recursos,
+        mapa,
+        cargando: cargandoRecursos,
+        error: errorRecursos,
+    } = useCongregacionRecursos()
+
     const [salidas, setSalidas] = useState<Salida[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
@@ -23,13 +34,32 @@ export default function PorCongre() {
     const [filtroDia, setFiltroDia] = useState<string>("")
     const [salidaParaFormulario, setSalidaParaFormulario] = useState<Salida | null>(null)
 
+    const urlTabla = useMemo(
+        () => urlTablaDesdeId(recursos.predicacion_congregacional?.valor, TABLA_CONGREGACIONAL),
+        [recursos.predicacion_congregacional?.valor]
+    )
+
     useEffect(() => {
+        if (cargandoRecursos) return
+
+        if (errorRecursos) {
+            setError(errorRecursos)
+            setLoading(false)
+            return
+        }
+
+        if (!urlTabla) {
+            setError("No hay tabla configurada para las salidas de congregación.")
+            setLoading(false)
+            return
+        }
+
         const cargarDatos = async () => {
             try {
                 setLoading(true)
                 setError(null)
 
-                const res = await fetch(`${SHEET_BASE_URL}/Tabla_General`)
+                const res = await fetch(urlTabla)
                 if (!res.ok) throw new Error("No se pudieron traer los datos desde el servidor.")
 
                 const data = await res.json()
@@ -56,7 +86,7 @@ export default function PorCongre() {
         }
 
         cargarDatos()
-    }, [])
+    }, [urlTabla, cargandoRecursos, errorRecursos])
 
     const salidasFiltradas = useMemo(() => {
         if (!filtroDia) return []
@@ -68,11 +98,11 @@ export default function PorCongre() {
     }, [salidas, filtroDia])
 
     const handleSelectTerritory = (territorioVal: string, linkVal: string) => {
-        setMapUrl(construirUrlMapa(territorioVal, linkVal))
+        setMapUrl(construirUrlMapa(territorioVal, linkVal || mapa?.valor || ""))
         document.getElementById("visualizador-mapa")?.scrollIntoView({ behavior: "smooth", block: "start" })
     }
 
-    if (loading) {
+    if (loading || cargandoRecursos) {
         return <p className="text-base text-slate-600 dark:text-slate-400 p-6 font-medium">Cargando la Base de Datos...</p>
     }
 
@@ -100,13 +130,11 @@ export default function PorCongre() {
     return (
         <div className="space-y-6">
             <VisualizadorTerritorio mapUrl={mapUrl} />
-
             <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white dark:bg-[#182030] border border-slate-200 dark:border-slate-800 text-base font-semibold text-slate-800 dark:text-slate-100 shadow-sm">
                 <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span>{formatearFechaActual()}</span>
             </div>
 
-            {/* Botones de días debajo del visualizador */}
             <FiltroDias valor={filtroDia} onChange={setFiltroDia} />
 
             {filtroDia && (
@@ -126,18 +154,16 @@ export default function PorCongre() {
                                         {element.Dia || ""}
                                     </span>
 
-                                    <div className="flex items-center gap-3">
-                                        <button
-                                            type="button"
-                                            onClick={() => setSalidaParaFormulario(element)}
-                                            title="Registrar territorio"
-                                            aria-label={`Registrar territorio de ${element.Dia || "la salida"}`}
-                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 transition-all cursor-pointer"
-                                        >
-                                            <ClipboardList className="w-6 h-6 shrink-0" />
-                                            <span>Registro</span>
-                                        </button>
-                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSalidaParaFormulario(element)}
+                                        title="Registrar territorio"
+                                        aria-label={`Registrar territorio de ${element.Dia || "la salida"}`}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 transition-all cursor-pointer"
+                                    >
+                                        <ClipboardList className="w-6 h-6 shrink-0" />
+                                        <span>Registro</span>
+                                    </button>
                                 </div>
 
                                 <div className="p-5 space-y-3 text-lg text-slate-700 dark:text-slate-200 leading-relaxed">
@@ -167,7 +193,6 @@ export default function PorCongre() {
                                         {element.Conductor || ""}
                                     </p>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 my-2">
-                                        {/* Bloque Territorio Principal */}
                                         <div className="p-3 rounded-lg border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/30 dark:bg-indigo-950/20">
                                             <p>
                                                 <strong className="font-bold text-slate-900 dark:text-slate-100">Territorio Principal:</strong>{" "}
@@ -184,7 +209,6 @@ export default function PorCongre() {
                                             </p>
                                         </div>
 
-                                        {/* Bloque Territorio Secundario */}
                                         <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40">
                                             <p>
                                                 <strong className="font-bold text-slate-900 dark:text-slate-100">Territorio Secundario:</strong>{" "}

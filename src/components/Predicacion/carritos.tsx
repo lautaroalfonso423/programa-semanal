@@ -1,5 +1,7 @@
 "use client"
 
+import { useCongregacionRecursos } from "@/src/hooks/useCongregacionRecursos"
+import { urlTablaDesdeId } from "@/src/lib/congregacionConfig"
 import { formatearFechaActual } from "@/src/lib/programaSalidas"
 import { Calendar, MapPin, ShoppingBag, Sun, Sunset } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
@@ -28,6 +30,8 @@ type AsignacionAgrupada = {
     lugares: BloqueLugar[]
 }
 
+const TABLA_CARRITOS = "Carritos"
+
 const normalizarTexto = (valor?: string) =>
     (valor || "").replace(/\s+/g, " ").trim()
 
@@ -38,20 +42,43 @@ const normalizarDia = (dia?: string) => {
 }
 
 export default function Carritos() {
+    const {
+        recursos,
+        cargando: cargandoRecursos,
+        error: errorRecursos,
+    } = useCongregacionRecursos()
+
     const [filas, setFilas] = useState<FilaCarrito[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [filtroDia, setFiltroDia] = useState<string>("")
 
+    const urlTabla = useMemo(
+        () => urlTablaDesdeId(recursos.predicacion_carritos?.valor, TABLA_CARRITOS),
+        [recursos.predicacion_carritos?.valor]
+    )
+
     useEffect(() => {
+        if (cargandoRecursos) return
+
+        if (errorRecursos) {
+            setError(errorRecursos)
+            setLoading(false)
+            return
+        }
+
+        if (!urlTabla) {
+            setError("No hay una tabla asignada a la sección carritos.")
+            setLoading(false)
+            return
+        }
+
         const cargarDatos = async () => {
             try {
                 setLoading(true)
                 setError(null)
 
-                const res = await fetch(
-                    "https://opensheet.elk.sh/122SwD53EyAELMR6x-dD86eRVIW4Uva-9W8yOtpred9k/Carritos"
-                )
+                const res = await fetch(urlTabla)
                 if (!res.ok) throw new Error("No se encontraron datos")
 
                 const data: FilaCarrito[] = await res.json()
@@ -82,7 +109,7 @@ export default function Carritos() {
         }
 
         cargarDatos()
-    }, [])
+    }, [urlTabla, cargandoRecursos, errorRecursos])
 
     const diasDisponibles = useMemo(
         () => Array.from(new Set(filas.map((f) => f.Dia))),
@@ -133,7 +160,7 @@ export default function Carritos() {
         }))
     }, [filas, filtroDia])
 
-    if (loading) {
+    if (loading || cargandoRecursos) {
         return (
             <p className="text-base text-slate-600 dark:text-slate-400 p-6 font-medium text-center animate-pulse">
                 Cargando programa de Carritos...

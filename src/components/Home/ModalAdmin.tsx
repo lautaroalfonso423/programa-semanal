@@ -5,20 +5,30 @@ import { X, KeyRound, CheckCircle2, User, Building2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 const SHEET_URL =
-    'https://opensheet.elk.sh/1CrNZpNK70oA4Ce5KJFB6FAMmk-nuaAEbbM7AdSW4zL4/Admin_Session';
+    'https://opensheet.elk.sh/1CrNZpNK70oA4Ce5KJFB6FAMmk-nuaAEbbM7AdSW4zL4/User_Session';
 
 interface Fila {
-    congregacion: string;
-    codigo: string;
     nombre: string;
+    congregacion: string;
+    nombramiento: string;
+    estado: string;
     rol: string;
+    contraseña: string;
 }
 
 interface CodeModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit: (usuario: Fila) => void;
+    onSubmit?: (usuario: Fila) => void;
 }
+
+const normalizar = (valor?: string) =>
+    (valor || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
 
 export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
     const router = useRouter();
@@ -40,15 +50,23 @@ export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
 
         fetch(SHEET_URL)
             .then((r) => r.json())
-            .then((data: Fila[]) => {
-                const limpias = (Array.isArray(data) ? data : []).map((row) => ({
-                    congregacion: (row.congregacion || '').trim(),
-                    codigo: (row.codigo || '').trim().toUpperCase(),
-                    nombre: (row.nombre || '').trim(),
-                    rol: (row.rol || '').trim(),
+            .then((data: Record<string, unknown>[]) => {
+                const limpias: Fila[] = (Array.isArray(data) ? data : []).map((row) => ({
+                    nombre: String(row.nombre ?? row.Nombre ?? '').trim(),
+                    congregacion: String(row.congregacion ?? row.Congregacion ?? '').trim(),
+                    nombramiento: String(row.nombramiento ?? row.Nombramiento ?? '').trim(),
+                    estado: String(row.estado ?? row.Estado ?? '').trim(),
+                    rol: String(row.rol ?? row.Rol ?? '').trim().toLowerCase(),
+                    contraseña: String(
+                        row['contraseña'] ?? row.contrasena ?? row.codigo ?? ''
+                    )
+                        .trim()
+                        .toUpperCase(),
                 }));
                 setFilas(limpias);
-                setCongregaciones([...new Set(limpias.map((x) => x.congregacion).filter(Boolean))]);
+                setCongregaciones([
+                    ...new Set(limpias.map((x) => x.congregacion).filter(Boolean)),
+                ]);
             })
             .catch(() => setError('Error al traer los datos'));
     }, [isOpen]);
@@ -63,16 +81,35 @@ export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
         const match = filas.find(
             (f) =>
-                f.congregacion === congregacion &&
-                f.codigo === code &&
-                f.nombre.toLowerCase() === nombre.trim().toLowerCase()
+                normalizar(f.congregacion) === normalizar(congregacion) &&
+                normalizar(f.nombre) === normalizar(nombre)
         );
+
         if (!match) {
-            setError('Datos incorrectos');
+            setError('Datos incorrectos.');
             return;
         }
+
+        const estado = normalizar(match.estado);
+        if (estado !== 'aprobado' && estado !== 'aprovado') {
+            setError('Tu usuario no está autorizado para ingresar.');
+            return;
+        }
+
+        // Si tiene rol "user" o no tiene rol de acceso administrativo, se queda en /users
+        if (!match.rol || match.rol === 'user') {
+            setError('Tu usuario no tiene permisos para acceder al panel de administración.');
+            return;
+        }
+
+        if (!match.contraseña || match.contraseña !== code) {
+            setError('Contraseña incorrecta.');
+            return;
+        }
+
         localStorage.setItem('admin_user', JSON.stringify(match));
 
         onSubmit?.(match);

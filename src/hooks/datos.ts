@@ -79,3 +79,22 @@ export const LISTA_CONDUCTORES = [
     "Guillermo Areco",
     "Carlos Pérez",
 ]
+
+
+
+export const NOMBRAMIENTOS = [
+    "Anciano",
+    "Siervo Ministerial",
+    "Precursor Regular",
+    "Precursor Auxiliar(de continuo)",
+    "Publicador",
+    "Publicador no Bautizado",
+] as const
+
+export type Nombramiento = (typeof NOMBRAMIENTOS)[number]
+
+export type DatosUsuarioValidados = {
+    nombre: string
+    congregacion: string
+    nombramiento: Nombramiento
+}
