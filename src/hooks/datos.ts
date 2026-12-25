@@ -45,7 +45,8 @@ export const LISTA_NOMBRES = [
     "Raul Prada",
     "Walter Paniagua",
     "Tomas Romano",
-    "Emanuel Gamarra"
+    "Emanuel Gamarra",
+    "Sergio Rapetti"
 ]
 
 
@@ -78,4 +79,5 @@ export const LISTA_CONDUCTORES = [
     "José Fernández",
     "Guillermo Areco",
     "Carlos Pérez",
+    "Sergio Rapetti"
 ]

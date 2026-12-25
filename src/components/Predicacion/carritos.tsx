@@ -1,7 +1,7 @@
 "use client"
 
 import { formatearFechaActual } from "@/src/lib/programaSalidas"
-import { Calendar, MapPin, ShoppingBag, Sun, Sunset } from "lucide-react"
+import { Calendar, MapPin, Moon, ShoppingBag, Sun, Sunset } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 
 type FilaCarrito = {
@@ -9,6 +9,7 @@ type FilaCarrito = {
     Fecha: string
     Horario_Mañana: string
     Horario_Tarde: string
+    Horario_Noche: string
     Lugar: string
     Asignados: string
     Horario: string
@@ -19,8 +20,10 @@ type BloqueLugar = {
     lugar: string
     horarioManana: string
     horarioTarde: string
+    horarioNoche: string
     manana: { numero: string; asignados: string }[]
     tarde: { numero: string; asignados: string }[]
+    noche: { numero: string; asignados: string }[]
 }
 
 type AsignacionAgrupada = {
@@ -61,6 +64,7 @@ export default function Carritos() {
                         Fecha: normalizarTexto(item.Fecha),
                         Horario_Mañana: normalizarTexto(item.Horario_Mañana),
                         Horario_Tarde: normalizarTexto(item.Horario_Tarde),
+                        Horario_Noche: normalizarTexto(item.Horario_Noche),
                         Lugar: normalizarTexto(item.Lugar),
                         Asignados: normalizarTexto(item.Asignados),
                         Horario: normalizarTexto(item.Horario),
@@ -108,8 +112,10 @@ export default function Carritos() {
                     lugar: fila.Lugar,
                     horarioManana: fila.Horario_Mañana,
                     horarioTarde: fila.Horario_Tarde,
+                    horarioNoche: fila.Horario_Noche,
                     manana: [],
                     tarde: [],
+                    noche: [],
                 })
             }
 
@@ -120,7 +126,9 @@ export default function Carritos() {
                 asignados: fila.Asignados,
             }
 
-            if (turno.includes("tarde")) {
+            if (turno.includes("noche")) {
+                bloque.noche.push(entrada)
+            } else if (turno.includes("tarde")) {
                 bloque.tarde.push(entrada)
             } else {
                 bloque.manana.push(entrada)
@@ -168,10 +176,11 @@ export default function Carritos() {
                             title={dia}
                             aria-label={dia}
                             onClick={() => setFiltroDia(activo ? "" : dia)}
-                            className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-sm font-bold border transition-all cursor-pointer select-none ${activo
-                                ? "bg-indigo-600 text-white border-indigo-600 shadow-md scale-105"
-                                : "bg-white dark:bg-[#182030] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-indigo-500/50"
-                                }`}
+                            className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-sm font-bold border transition-all cursor-pointer select-none ${
+                                activo
+                                    ? "bg-indigo-600 text-white border-indigo-600 shadow-md scale-105"
+                                    : "bg-white dark:bg-[#182030] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-indigo-500/50"
+                            }`}
                         >
                             {etiquetaCorta}
                         </button>
@@ -252,6 +261,30 @@ export default function Carritos() {
                                                         <div
                                                             key={`${bloque.lugar}-t-${idx}`}
                                                             className="p-3 rounded-xl border bg-indigo-500/5 dark:bg-indigo-500/10 border-indigo-500/20 text-indigo-700 dark:text-indigo-300"
+                                                        >
+                                                            <span className="text-[11px] font-bold uppercase block opacity-80">
+                                                                {item.numero}
+                                                            </span>
+                                                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                                                {item.asignados}
+                                                            </p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {bloque.noche.length > 0 && (
+                                            <div className="space-y-2">
+                                                <span className="text-sm font-bold text-violet-600 dark:text-violet-400 uppercase tracking-wider flex items-center gap-1">
+                                                    <Moon className="w-3.5 h-3.5" />
+                                                    Noche {bloque.horarioNoche}
+                                                </span>
+                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                                    {bloque.noche.map((item, idx) => (
+                                                        <div
+                                                            key={`${bloque.lugar}-n-${idx}`}
+                                                            className="p-3 rounded-xl border bg-violet-500/5 dark:bg-violet-500/10 border-violet-500/20 text-violet-700 dark:text-violet-300"
                                                         >
                                                             <span className="text-[11px] font-bold uppercase block opacity-80">
                                                                 {item.numero}
