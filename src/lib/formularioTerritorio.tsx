@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { Send } from "lucide-react"
-import { LISTA_CONDUCTORES } from "@/src/hooks/datos"
+import {
+    obtenerUsuariosSession,
+} from "@/src/lib/congregacionConfig"
+import { Datos_User_Session } from "../hooks/datos";
 
 const LETRAS_MANZANAS = ["A", "B", "C", "D", "E"]
 const ESTADOS_TERRITORIO = ["Completado", "No completado"]
@@ -24,6 +27,7 @@ export function FormularioTerritorios({
     const [porTerminarSeleccionadas, setPorTerminarSeleccionadas] = useState<string[]>([])
     const [fecha, setFecha] = useState("")
     const [conductor, setConductor] = useState(conductorInicial)
+    const [conductores, setConductores] = useState<string[]>([])
     const [enviando, setEnviando] = useState(false)
     const [mensajeEstado, setMensajeEstado] = useState<{
         tipo: "ok" | "error"
@@ -36,10 +40,37 @@ export function FormularioTerritorios({
         setMensajeEstado(null)
     }, [territorioInicial, conductorInicial])
 
+    useEffect(() => {
+        const raw = localStorage.getItem("usuarioValidado")
+        if (!raw) return
+
+        try {
+            const { congregacion } = JSON.parse(raw) as { congregacion?: string }
+            if (!congregacion) return
+
+            obtenerUsuariosSession(congregacion)
+                .then((usuarios) => {
+                    const filtrados = Array.from(
+                        new Set(
+                            usuarios
+                                .filter(
+                                    (u) =>
+                                        u.estado === Datos_User_Session.aprobado &&
+                                        (u.participa_en === Datos_User_Session.todo ||
+                                            u.participa_en === Datos_User_Session.salida)
+                                )
+                                .map((u) => u.nombre)
+                        )
+                    )
+                    setConductores(filtrados)
+                })
+                .catch(() => {})
+        } catch {}
+    }, [])
+
     const toggleManzana = (letra: string) => {
         setManzanasSeleccionadas((prev) => {
-            const existe = prev.includes(letra)
-            const actualizadas = existe
+            const actualizadas = prev.includes(letra)
                 ? prev.filter((item) => item !== letra)
                 : [...prev, letra]
 
@@ -49,8 +80,7 @@ export function FormularioTerritorios({
 
     const togglePorTerminar = (letra: string) => {
         setPorTerminarSeleccionadas((prev) => {
-            const existe = prev.includes(letra)
-            const actualizadas = existe
+            const actualizadas = prev.includes(letra)
                 ? prev.filter((item) => item !== letra)
                 : [...prev, letra]
 
@@ -268,12 +298,12 @@ export function FormularioTerritorios({
                     className="w-full max-w-full min-w-0 box-border px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-300 dark:border-zinc-700 text-base font-semibold focus:outline-none focus:border-indigo-600"
                 >
                     <option value="">Selecciona un conductor</option>
-                    {LISTA_CONDUCTORES.map((nombre) => (
+                    {conductores.map((nombre) => (
                         <option key={nombre} value={nombre}>
                             {nombre}
                         </option>
                     ))}
-                    {conductor && !LISTA_CONDUCTORES.includes(conductor) && (
+                    {conductor && !conductores.includes(conductor) && (
                         <option value={conductor}>{conductor}</option>
                     )}
                 </select>

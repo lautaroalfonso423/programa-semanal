@@ -1,18 +1,16 @@
 import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
-import { DatosUsuarioValidados, Nombramiento, NOMBRAMIENTOS } from "./datos"
+import { DatosUsuarioValidados } from "./datos"
 
 export type RegistroUsuario = {
     nombre: string
     congregacion: string
-    nombramiento: string
     estado: string
 }
 
 export type ErroresFormulario = {
     nombre?: string
     congregacion?: string
-    nombramiento?: string
     submit?: string
 }
 
@@ -26,8 +24,7 @@ const normalizar = (valor?: string) =>
 
 function validarCampos(
     nombre: string,
-    congregacion: string,
-    nombramiento: string
+    congregacion: string
 ): ErroresFormulario {
     const errores: ErroresFormulario = {}
 
@@ -36,9 +33,6 @@ function validarCampos(
     }
     if (!congregacion.trim()) {
         errores.congregacion = "Selecciona una congregación."
-    }
-    if (!NOMBRAMIENTOS.includes(nombramiento as Nombramiento)) {
-        errores.nombramiento = "Selecciona un nombramiento válido."
     }
 
     return errores
@@ -53,21 +47,19 @@ export function useUserValidator(
 
     const [nombre, setNombre] = useState("")
     const [congregacion, setCongregacion] = useState("")
-    const [nombramiento, setNombramiento] = useState("")
     const [errores, setErrores] = useState<ErroresFormulario>({})
 
     const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
 
-        const nuevosErrores = validarCampos(nombre, congregacion, nombramiento)
+        const nuevosErrores = validarCampos(nombre, congregacion)
         setErrores(nuevosErrores)
         if (Object.keys(nuevosErrores).length > 0) return
 
         const usuarioEncontrado = registros.find(
             (r) =>
                 normalizar(r.nombre) === normalizar(nombre) &&
-                normalizar(r.congregacion) === normalizar(congregacion) &&
-                normalizar(r.nombramiento) === normalizar(nombramiento)
+                normalizar(r.congregacion) === normalizar(congregacion)
         )
 
         if (!usuarioEncontrado) {
@@ -96,10 +88,9 @@ export function useUserValidator(
         const datosValidos: DatosUsuarioValidados = {
             nombre: usuarioEncontrado.nombre.trim(),
             congregacion: usuarioEncontrado.congregacion.trim(),
-            nombramiento: nombramiento as Nombramiento,
         }
 
-        localStorage.setItem('usuarioValidado', JSON.stringify(datosValidos));
+        localStorage.setItem("usuarioValidado", JSON.stringify(datosValidos))
         onValidSubmit?.(datosValidos)
         router.push(redirectTo)
     }
@@ -109,8 +100,6 @@ export function useUserValidator(
         setNombre,
         congregacion,
         setCongregacion,
-        nombramiento,
-        setNombramiento,
         errores,
         handleSubmit,
     }
