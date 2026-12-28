@@ -1,16 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
     BookMarked,
     AlertTriangle,
     ShieldCheck,
     BookOpen,
     ShoppingCart,
-    UserCheck,
-    CalendarDays,
-    BarChart3,
     Table2,
     FileSpreadsheet,
     ExternalLink,
@@ -32,6 +28,21 @@ interface SeccionDocumentacion {
 }
 
 const DOCUMENTACION_TABLAS: SeccionDocumentacion[] = [
+
+    {
+        id: 'tabla_principal',
+        titulo: 'Control de Acceso',
+        categoria: 'Sin categoría (Solo Admin)',
+        rutaDocumentacion: '/admin/documentacion/control-acceso',
+        archivoPreArmado: 'plantilla-control-acceso.csv',
+        encabezadosCsv: 'seccion_id,nombre_tabla,url_hoja,encargado',
+        descripcion:
+           "Antes de comenzar, configurar esta tabla es fundamental; de lo contrario, nadie podrá acceder a la aplicación.",
+        usoDocumentacion:
+            'Sirve como referencia central para configuración de roles de tal manera que cada hermano puede trabajar en la sección que le corresponda.',
+        pestanasYColumnas: 'Pestaña: User_Session (orden de columnas fijo)',
+        icon: <Table2 className="w-4 h-4 text-indigo-500 shrink-0" />,
+    },
     {
         id: 'predi_casa',
         titulo: 'Salidas de Predicación',
@@ -60,25 +71,10 @@ const DOCUMENTACION_TABLAS: SeccionDocumentacion[] = [
         pestanasYColumnas: 'Pestaña: Carritos (orden de columnas fijo)',
         icon: <ShoppingCart className="w-4 h-4 text-indigo-500 shrink-0" />,
     },
-   
-    {
-        id: 'control_tablas',
-        titulo: 'Control de Tablas y Hojas de Excel',
-        categoria: 'Sin categoría (Solo Admin)',
-        rutaDocumentacion: '/admin/documentacion/control-tablas',
-        archivoPreArmado: 'plantilla-control-tablas.csv',
-        encabezadosCsv: 'seccion_id,nombre_tabla,url_hoja,encargado',
-        descripcion:
-            'Espacio del administrador principal para gestionar las hojas de cálculo conectadas y revisar el estado de cada fuente.',
-        usoDocumentacion:
-            'Sirve como referencia central para vincular hojas sin alterar nombres de pestañas ni posiciones de columnas.',
-        pestanasYColumnas: 'Control central de pestañas y hojas conectadas',
-        icon: <Table2 className="w-4 h-4 text-indigo-500 shrink-0" />,
-    },
+    
 ];
 
 export function VistaInicioAdmin() {
-    const router = useRouter();
     const [descargadoId, setDescargadoId] = useState<string | null>(null);
 
     const handleDescargarPreArmada = (doc: SeccionDocumentacion) => {
@@ -193,14 +189,20 @@ export function VistaInicioAdmin() {
                             <div className="flex flex-wrap items-center gap-2.5 pt-1">
                                 <button
                                     type="button"
-                                    onClick={() => router.push(doc.rutaDocumentacion)}
+                                    onClick={() =>
+                                        window.open(
+                                            doc.rutaDocumentacion,
+                                            '_blank',
+                                            'noopener,noreferrer'
+                                        )
+                                    }
                                     className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xs cursor-pointer transition-all"
                                 >
                                     <ExternalLink className="w-4 h-4 shrink-0" />
                                     <span>Leer Documentación</span>
                                 </button>
 
-                                <button
+                                {/* <button
                                     type="button"
                                     onClick={() => handleDescargarPreArmada(doc)}
                                     className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 hover:bg-slate-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer transition-all"
@@ -216,7 +218,7 @@ export function VistaInicioAdmin() {
                                             <span>Descargar tabla pre armada</span>
                                         </>
                                     )}
-                                </button>
+                                </button> */}
                             </div>
                         </div>
                     );

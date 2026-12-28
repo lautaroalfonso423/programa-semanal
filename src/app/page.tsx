@@ -1,6 +1,6 @@
 'use client';
 
-import UserValidator from '../components/user/UserValidator';
+import UserValidator from '../components/User/UserValidator';
 import { useGuardiaSesion } from '../hooks/useGuardian';
 
 export default function Home() {
