@@ -3,73 +3,91 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, KeyRound, CheckCircle2, User, Building2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import {
 
-const SHEET_URL =
-    'https://opensheet.elk.sh/1CrNZpNK70oA4Ce5KJFB6FAMmk-nuaAEbbM7AdSW4zL4/User_Session';
+    normalizarTexto,
+    obtenerCongregacionesDisponibles,
+    obtenerUsuariosSession,
+    type UsuarioSession,
+} from '@/src/lib/congregacionConfig';
+import { Datos_User_Session } from '@/src/hooks/datos';
 
-interface Fila {
-    nombre: string;
+interface FilaAdmin extends UsuarioSession {
     congregacion: string;
-    nombramiento: string;
-    estado: string;
-    rol: string;
-    contraseña: string;
 }
 
 interface CodeModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit?: (usuario: Fila) => void;
+    onSubmit?: (usuario: FilaAdmin) => void;
 }
-
-const normalizar = (valor?: string) =>
-    (valor || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLowerCase();
 
 export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
     const router = useRouter();
-    const [filas, setFilas] = useState<Fila[]>([]);
-    const [congregaciones, setCongregaciones] = useState<string[]>([]);
+    const [filas, setFilas] = useState<FilaAdmin[]>([]);
+    const [congregacionActiva, setCongregacionActiva] = useState('');
+    const [congregacionesFallback, setCongregacionesFallback] = useState<string[]>([]);
     const [nombre, setNombre] = useState('');
-    const [congregacion, setCongregacion] = useState('');
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
+    const [cargando, setCargando] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
+    // Resolver congregación desde la sesión validada (o fallback si abren el modal directo)
     useEffect(() => {
         if (!isOpen) return;
         setNombre('');
-        setCongregacion('');
         setCode('');
         setError('');
         setTimeout(() => inputRef.current?.focus(), 100);
 
-        fetch(SHEET_URL)
-            .then((r) => r.json())
-            .then((data: Record<string, unknown>[]) => {
-                const limpias: Fila[] = (Array.isArray(data) ? data : []).map((row) => ({
-                    nombre: String(row.nombre ?? row.Nombre ?? '').trim(),
-                    congregacion: String(row.congregacion ?? row.Congregacion ?? '').trim(),
-                    nombramiento: String(row.nombramiento ?? row.Nombramiento ?? '').trim(),
-                    estado: String(row.estado ?? row.Estado ?? '').trim(),
-                    rol: String(row.rol ?? row.Rol ?? '').trim().toLowerCase(),
-                    contraseña: String(
-                        row['contraseña'] ?? row.contrasena ?? row.codigo ?? ''
-                    )
-                        .trim()
-                        .toUpperCase(),
-                }));
-                setFilas(limpias);
-                setCongregaciones([
-                    ...new Set(limpias.map((x) => x.congregacion).filter(Boolean)),
-                ]);
-            })
-            .catch(() => setError('Error al traer los datos'));
+        let congGuardada = '';
+        try {
+            const raw = localStorage.getItem('usuarioValidado');
+            if (raw) {
+                const parsed = JSON.parse(raw) as { congregacion?: string };
+                congGuardada = (parsed.congregacion || '').trim();
+            }
+        } catch {
+            // ignorar error de parseo
+        }
+
+        if (congGuardada) {
+            setCongregacionActiva(congGuardada);
+        } else {
+            setCongregacionActiva('');
+            obtenerCongregacionesDisponibles()
+                .then(setCongregacionesFallback)
+                .catch(() => setError('No se pudieron cargar las congregaciones.'));
+        }
     }, [isOpen]);
+
+    // Cargar User_Session desde tabla_principal según la congregación
+    useEffect(() => {
+        if (!isOpen || !congregacionActiva) {
+            setFilas([]);
+            return;
+        }
+
+        setCargando(true);
+        setError('');
+
+        obtenerUsuariosSession(congregacionActiva)
+            .then((usuarios) => {
+                setFilas(
+                    usuarios.map((u) => ({
+                        ...u,
+                        congregacion: congregacionActiva,
+                        contrasena: (u.contrasena || '').toUpperCase(),
+                    }))
+                );
+            })
+            .catch((err: any) => {
+                setFilas([]);
+                setError(err?.message || 'Error al traer los usuarios de la congregación.');
+            })
+            .finally(() => setCargando(false));
+    }, [isOpen, congregacionActiva]);
 
     if (!isOpen) return null;
 
@@ -82,30 +100,36 @@ export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        const match = filas.find(
-            (f) =>
-                normalizar(f.congregacion) === normalizar(congregacion) &&
-                normalizar(f.nombre) === normalizar(nombre)
-        );
-
-        if (!match) {
-            setError('Datos incorrectos.');
+        if (!congregacionActiva) {
+            setError('Selecciona una congregación.');
             return;
         }
 
-        const estado = normalizar(match.estado);
-        if (estado !== 'aprobado' && estado !== 'aprovado') {
+        const match = filas.find(
+            (f) => normalizarTexto(f.nombre) === normalizarTexto(nombre)
+        );
+
+        if (!match) {
+            setError('Nombre no encontrado en esta congregación.');
+            return;
+        }
+
+        if (match.estado === Datos_User_Session.suspendido) {
+            setError('Tu usuario se encuentra suspendido.');
+            return;
+        }
+
+        if (match.estado !== Datos_User_Session.aprobado) {
             setError('Tu usuario no está autorizado para ingresar.');
             return;
         }
 
-        // Si tiene rol "user" o no tiene rol de acceso administrativo, se queda en /users
-        if (!match.rol || match.rol === 'user') {
+        if (!match.rol || match.rol === Datos_User_Session.user) {
             setError('Tu usuario no tiene permisos para acceder al panel de administración.');
             return;
         }
 
-        if (!match.contraseña || match.contraseña !== code) {
+        if (!match.contrasena || match.contrasena !== code) {
             setError('Contraseña incorrecta.');
             return;
         }
@@ -143,6 +167,33 @@ export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    {congregacionActiva ? (
+                        <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            <Building2 className="w-4 h-4 text-indigo-500 shrink-0" />
+                            <span>Congregación: {congregacionActiva}</span>
+                        </div>
+                    ) : (
+                        <div>
+                            <label htmlFor="congregacion-fallback" className="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                                Congregación
+                            </label>
+                            <select
+                                id="congregacion-fallback"
+                                value={congregacionActiva}
+                                onChange={(e) => {
+                                    setCongregacionActiva(e.target.value);
+                                    if (error) setError('');
+                                }}
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600"
+                            >
+                                <option value="">Selecciona una congregación...</option>
+                                {congregacionesFallback.map((c) => (
+                                    <option key={c} value={c}>{c}</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+
                     <div>
                         <label htmlFor="user-name" className="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                             Nombre
@@ -154,30 +205,11 @@ export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
                                 id="user-name"
                                 type="text"
                                 value={nombre}
+                                disabled={cargando || !congregacionActiva}
                                 onChange={(e) => { setNombre(e.target.value); if (error) setError(''); }}
-                                placeholder="Ej: Juan Pérez"
-                                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600"
+                                placeholder={cargando ? 'Cargando usuarios...' : 'Ej: Juan Pérez'}
+                                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 disabled:opacity-60"
                             />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label htmlFor="congregacion-select" className="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1.5">
-                            Congregación
-                        </label>
-                        <div className="relative">
-                            <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            <select
-                                id="congregacion-select"
-                                value={congregacion}
-                                onChange={(e) => { setCongregacion(e.target.value); if (error) setError(''); }}
-                                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 cursor-pointer"
-                            >
-                                <option value="" disabled>Selecciona una congregación...</option>
-                                {congregaciones.map((c) => (
-                                    <option key={c} value={c}>{c}</option>
-                                ))}
-                            </select>
                         </div>
                     </div>
 
@@ -189,11 +221,12 @@ export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
                             id="access-code"
                             type="text"
                             value={code}
+                            disabled={cargando || !congregacionActiva}
                             onChange={handleCodeChange}
                             placeholder="TTTT-TTTT-TTTT"
                             maxLength={14}
                             autoComplete="off"
-                            className={`w-full text-center font-mono text-ls sm:text-2xl tracking-[0.1em] uppercase py-1.5 px-2 rounded-xl border-2 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none ${error ? 'border-red-500' : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600'
+                            className={`w-full text-center font-mono text-ls sm:text-2xl tracking-[0.1em] uppercase py-1.5 px-2 rounded-xl border-2 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none disabled:opacity-60 ${error ? 'border-red-500' : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600'
                                 }`}
                         />
                     </div>
@@ -210,7 +243,8 @@ export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
                         </button>
                         <button
                             type="submit"
-                            className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                            disabled={cargando || !congregacionActiva}
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold flex items-center justify-center gap-2 cursor-pointer"
                         >
                             <CheckCircle2 className="w-4 h-4" />
                             <span>Validar</span>

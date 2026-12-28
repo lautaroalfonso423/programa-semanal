@@ -60,48 +60,7 @@ const DOCUMENTACION_TABLAS: SeccionDocumentacion[] = [
         pestanasYColumnas: 'Pestaña: Carritos (orden de columnas fijo)',
         icon: <ShoppingCart className="w-4 h-4 text-indigo-500 shrink-0" />,
     },
-    {
-        id: 'reu_asignaciones',
-        titulo: 'Asignaciones',
-        categoria: 'Reuniones',
-        rutaDocumentacion: '/admin/documentacion/asignaciones',
-        archivoPreArmado: 'plantilla-asignaciones.csv',
-        encabezadosCsv: 'fecha,tipo_reunion,parte,asignado,ayudante',
-        descripcion:
-            'Presenta las partes asignadas y participantes de reunión a partir de los datos cargados en Google Sheets.',
-        usoDocumentacion:
-            'Revisa esta guía para saber qué columna corresponde a cada asignación y mantener el formato esperado por la vista.',
-        pestanasYColumnas: 'Pestaña: Asignaciones (orden de columnas fijo)',
-        icon: <UserCheck className="w-4 h-4 text-indigo-500 shrink-0" />,
-    },
-    {
-        id: 'reu_programa',
-        titulo: 'Programa Semanal',
-        categoria: 'Reuniones',
-        rutaDocumentacion: '/admin/documentacion/programa-semanal',
-        archivoPreArmado: 'plantilla-programa-semanal.csv',
-        encabezadosCsv: 'semana,seccion,tema,encargado,tiempo_min',
-        descripcion:
-            'Arma la programación semanal de reuniones a partir de las filas y columnas definidas en la hoja.',
-        usoDocumentacion:
-            'Consulta esta documentación para armar o actualizar la hoja semanal respetando la posición exacta de cada dato.',
-        pestanasYColumnas: 'Pestaña: Programa_Semanal (orden de columnas fijo)',
-        icon: <CalendarDays className="w-4 h-4 text-indigo-500 shrink-0" />,
-    },
-    {
-        id: 'informes',
-        titulo: 'Informes',
-        categoria: 'Sin categoría',
-        rutaDocumentacion: '/admin/documentacion/informes',
-        archivoPreArmado: 'plantilla-informes.csv',
-        encabezadosCsv: 'mes,nombre,tipo,horas,cursos',
-        descripcion:
-            'Centraliza y muestra los registros de informes vinculados a la hoja correspondiente.',
-        usoDocumentacion:
-            'Usa esta documentación para verificar qué campos lee la vista y cómo preparar el enlace de la hoja.',
-        pestanasYColumnas: 'Pestaña: Informes (orden de columnas fijo)',
-        icon: <BarChart3 className="w-4 h-4 text-indigo-500 shrink-0" />,
-    },
+   
     {
         id: 'control_tablas',
         titulo: 'Control de Tablas y Hojas de Excel',

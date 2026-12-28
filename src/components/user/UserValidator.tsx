@@ -1,83 +1,142 @@
 "use client"
 
-import { DatosUsuarioValidados, NOMBRAMIENTOS } from "@/src/hooks/datos"
-import { RegistroUsuario, useUserValidator } from "@/src/hooks/validatorHook"
-import { useEffect, useMemo, useState } from "react"
+import { Datos_User_Session, DatosUsuarioValidados } from "@/src/hooks/datos"
+import {
+    normalizarTexto,
+    obtenerCongregacionesDisponibles,
+    obtenerUsuariosSession,
+    type UsuarioSession,
+} from "@/src/lib/congregacionConfig"
+import { useRouter } from "next/navigation"
+import { useEffect, useState, type FormEvent } from "react"
 
 type UserValidatorProps = {
     redirectTo?: string
     onValidSubmit?: (datos: DatosUsuarioValidados) => void
 }
 
-const SHEET_URL =
-    "https://opensheet.elk.sh/1CrNZpNK70oA4Ce5KJFB6FAMmk-nuaAEbbM7AdSW4zL4/User_Session"
-
 const inputClass =
-    "w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#182030] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+    "w-full px-4 py-3 sm:py-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#111827] text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all focus:outline-none focus:bg-white dark:focus:bg-[#182030] focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:opacity-60 disabled:cursor-not-allowed"
 
 export default function UserValidator({
     redirectTo = "/users",
     onValidSubmit,
 }: UserValidatorProps) {
-    const [registros, setRegistros] = useState<RegistroUsuario[]>([])
-    const [cargando, setCargando] = useState(true)
-    const [errorCarga, setErrorCarga] = useState<string | null>(null)
+    const router = useRouter()
 
+    const [congregaciones, setCongregaciones] = useState<string[]>([])
+    const [congregacion, setCongregacion] = useState("")
+    const [nombre, setNombre] = useState("")
+
+    const [usuarios, setUsuarios] = useState<UsuarioSession[]>([])
+    const [cargandoCong, setCargandoCong] = useState(true)
+    const [cargandoUsuarios, setCargandoUsuarios] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
+    // 1. Cargar congregaciones desde Links_Hojas
     useEffect(() => {
-        const cargar = async () => {
-            try {
-                const res = await fetch(SHEET_URL)
-                if (!res.ok) throw new Error("No se pudieron cargar los datos.")
-
-                const data: Record<string, unknown>[] = await res.json()
-                const limpios: RegistroUsuario[] = data.map((fila) => ({
-                    nombre: String(fila.nombre ?? fila.Nombre ?? "").trim(),
-                    congregacion: String(
-                        fila.congregacion ?? fila.Congregacion ?? fila.Congregación ?? ""
-                    ).trim(),
-                    nombramiento: String(
-                        fila.nombramiento ?? fila.Nombramiento ?? ""
-                    ).trim(),
-                    estado: String(fila.estado ?? fila.Estado ?? "").trim(),
-                }))
-
-                setRegistros(limpios.filter((r) => Boolean(r.congregacion)))
-            } catch (err: any) {
-                setErrorCarga(err.message || "Error al cargar los datos.")
-            } finally {
-                setCargando(false)
-            }
-        }
-
-        cargar()
+        obtenerCongregacionesDisponibles()
+            .then(setCongregaciones)
+            .catch((err: any) => setError(err.message || "Error al cargar congregaciones."))
+            .finally(() => setCargandoCong(false))
     }, [])
 
-    const congregaciones = useMemo(
-        () => Array.from(new Set(registros.map((r) => r.congregacion))),
-        [registros]
-    )
+    // 2. Cuando elige una congregación, traer User_Session de su tabla_principal
+    useEffect(() => {
+        if (!congregacion) {
+            setUsuarios([])
+            return
+        }
 
-    const {
-        nombre,
-        setNombre,
-        congregacion,
-        setCongregacion,
-        nombramiento,
-        setNombramiento,
-        errores,
-        handleSubmit,
-    } = useUserValidator(registros, redirectTo, onValidSubmit)
+        setCargandoUsuarios(true)
+        setError(null)
+
+        obtenerUsuariosSession(congregacion)
+            .then(setUsuarios)
+            .catch((err: any) => {
+                setUsuarios([])
+                setError(err.message || "Error al cargar usuarios.")
+            })
+            .finally(() => setCargandoUsuarios(false))
+    }, [congregacion])
+
+    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        setError(null)
+
+        if (!congregacion) {
+            setError("Selecciona una congregación.")
+            return
+        }
+        if (nombre.trim().length < 2) {
+            setError("Ingresa al menos 2 caracteres.")
+            return
+        }
+
+        const usuario = usuarios.find(
+            (u) => normalizarTexto(u.nombre) === normalizarTexto(nombre)
+        )
+
+        if (!usuario) {
+            setError("El nombre ingresado no está registrado en esta congregación.")
+            return
+        }
+
+        if (usuario.estado === Datos_User_Session.suspendido) {
+            setError("Tu usuario se encuentra suspendido. Contacta a un administrador.")
+            return
+        }
+
+        if (usuario.estado !== Datos_User_Session.aprobado) {
+            setError("Tu usuario no está autorizado para ingresar.")
+            return
+        }
+
+        const datosValidos: DatosUsuarioValidados = {
+            nombre: usuario.nombre,
+            congregacion,
+        }
+
+        localStorage.setItem("usuarioValidado", JSON.stringify(datosValidos))
+        onValidSubmit?.(datosValidos)
+        router.push(redirectTo)
+    }
 
     return (
         <form
             onSubmit={handleSubmit}
             noValidate
-            className="mx-auto space-y-4 max-w-md w-full p-5 rounded-2xl bg-white dark:bg-[#182030] border border-slate-200 dark:border-slate-800 shadow-sm"
+            className="mx-auto w-full max-w-md sm:max-w-lg space-y-5 sm:space-y-6 p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#182030] border border-slate-200/90 dark:border-slate-700/80 shadow-xl shadow-slate-900/5 dark:shadow-black/25"
         >
-            <div className="space-y-1">
+            <div className="space-y-2">
+                <label
+                    htmlFor="congregacion"
+                    className="block text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100"
+                >
+                    Congregación
+                </label>
+                <select
+                    id="congregacion"
+                    value={congregacion}
+                    onChange={(e) => setCongregacion(e.target.value)}
+                    disabled={cargandoCong}
+                    className={inputClass}
+                >
+                    <option value="">
+                        {cargandoCong ? "Cargando congregaciones..." : "Selecciona una congregación"}
+                    </option>
+                    {congregaciones.map((item) => (
+                        <option key={item} value={item}>
+                            {item}
+                        </option>
+                    ))}
+                </select>
+            </div>
+
+            <div className="space-y-2">
                 <label
                     htmlFor="nombre"
-                    className="block text-sm font-semibold text-slate-800 dark:text-slate-100"
+                    className="block text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100"
                 >
                     Nombre
                 </label>
@@ -86,82 +145,24 @@ export default function UserValidator({
                     type="text"
                     value={nombre}
                     onChange={(e) => setNombre(e.target.value)}
-                    placeholder="Ej. Juan Pérez"
+                    disabled={!congregacion || cargandoUsuarios}
+                    placeholder={
+                        cargandoUsuarios ? "Cargando usuarios..." : "Coloque su nombre"
+                    }
                     className={inputClass}
                 />
-                {errores.nombre && (
-                    <p className="text-xs font-medium text-red-500">{errores.nombre}</p>
-                )}
             </div>
 
-            <div className="space-y-1">
-                <label
-                    htmlFor="congregacion"
-                    className="block text-sm font-semibold text-slate-800 dark:text-slate-100"
-                >
-                    Congregación
-                </label>
-                <select
-                    id="congregacion"
-                    value={congregacion}
-                    onChange={(e) => setCongregacion(e.target.value)}
-                    disabled={cargando}
-                    className={inputClass}
-                >
-                    <option value="">
-                        {cargando ? "Cargando congregaciones..." : "Selecciona una congregación"}
-                    </option>
-                    {congregaciones.map((item) => (
-                        <option key={item} value={item}>
-                            {item}
-                        </option>
-                    ))}
-                </select>
-                {errorCarga && (
-                    <p className="text-xs font-medium text-red-500">{errorCarga}</p>
-                )}
-                {errores.congregacion && (
-                    <p className="text-xs font-medium text-red-500">
-                        {errores.congregacion}
-                    </p>
-                )}
-            </div>
-
-            <div className="space-y-1">
-                <label
-                    htmlFor="nombramiento"
-                    className="block text-sm font-semibold text-slate-800 dark:text-slate-100"
-                >
-                    Nombramiento
-                </label>
-                <select
-                    id="nombramiento"
-                    value={nombramiento}
-                    onChange={(e) => setNombramiento(e.target.value)}
-                    className={inputClass}
-                >
-                    <option value="">Selecciona un nombramiento</option>
-                    {NOMBRAMIENTOS.map((opcion) => (
-                        <option key={opcion} value={opcion}>
-                            {opcion}
-                        </option>
-                    ))}
-                </select>
-                {errores.nombramiento && (
-                    <p className="text-xs font-medium text-red-500">
-                        {errores.nombramiento}
-                    </p>
-                )}
-            </div>
-
-            {errores.submit && (
-                <p className="text-xs font-medium text-red-500">{errores.submit}</p>
+            {error && (
+                <p className="text-sm font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-3.5 py-2.5 rounded-xl">
+                    {error}
+                </p>
             )}
 
             <button
                 type="submit"
-                disabled={cargando || Boolean(errorCarga)}
-                className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
+                disabled={cargandoCong || cargandoUsuarios || !congregacion}
+                className="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-base font-semibold shadow-md shadow-indigo-600/20 hover:shadow-lg hover:shadow-indigo-600/30 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
             >
                 Validar y continuar
             </button>

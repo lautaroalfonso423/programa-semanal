@@ -1,8 +1,11 @@
 "use client"
 
-import { LISTA_NOMBRES } from "@/src/hooks/datos"
+import { Datos_User_Session } from "@/src/hooks/datos";
 import { useCongregacionRecursos } from "@/src/hooks/useCongregacionRecursos"
-import { urlTablaDesdeId } from "@/src/lib/congregacionConfig"
+import {
+    obtenerUsuariosSession,
+    urlTablaDesdeId,
+} from "@/src/lib/congregacionConfig"
 import { Calendar, Mic, Search, Sparkles, UserCheck, Video } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 
@@ -50,6 +53,7 @@ export default function Asignaciones() {
     const { recursos, cargando: cargandoRecursos, error: errorRecursos } = useCongregacionRecursos()
 
     const [asignaciones, setAsignaciones] = useState<AsignacionItem[]>([])
+    const [nombresReunion, setNombresReunion] = useState<string[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [vista, setVista] = useState<"actual" | "all">("actual")
@@ -59,6 +63,34 @@ export default function Asignaciones() {
         () => urlTablaDesdeId(recursos.asignaciones?.valor, TABLA_ASIGNACIONES),
         [recursos.asignaciones?.valor]
     )
+
+    useEffect(() => {
+        const raw = localStorage.getItem("usuarioValidado")
+        if (!raw) return
+
+        try {
+            const { congregacion } = JSON.parse(raw) as { congregacion?: string }
+            if (!congregacion) return
+
+            obtenerUsuariosSession(congregacion)
+                .then((usuarios) => {
+                    const filtrados = Array.from(
+                        new Set(
+                            usuarios
+                                .filter(
+                                    (u) =>
+                                        u.estado === Datos_User_Session.aprobado &&
+                                        (u.participa_en === Datos_User_Session.todo ||
+                                            u.participa_en === Datos_User_Session.reunion)
+                                )
+                                .map((u) => u.nombre)
+                        )
+                    )
+                    setNombresReunion(filtrados)
+                })
+                .catch(() => {})
+        } catch {}
+    }, [])
 
     useEffect(() => {
         if (cargandoRecursos) return
@@ -231,7 +263,7 @@ export default function Asignaciones() {
                             </button>
                         )}
                         <datalist id="lista-hermanos">
-                            {LISTA_NOMBRES.map((nombre) => (
+                            {nombresReunion.map((nombre) => (
                                 <option key={nombre} value={nombre} />
                             ))}
                         </datalist>
