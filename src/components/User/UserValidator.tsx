@@ -2,7 +2,6 @@
 
 import { Datos_User_Session, DatosUsuarioValidados } from "@/src/hooks/datos"
 import {
-    normalizarTexto,
     obtenerCongregacionesDisponibles,
     obtenerUsuariosSession,
     type UsuarioSession,
@@ -17,6 +16,9 @@ type UserValidatorProps = {
 
 const inputClass =
     "w-full px-4 py-3 sm:py-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#111827] text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all focus:outline-none focus:bg-white dark:focus:bg-[#182030] focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:opacity-60 disabled:cursor-not-allowed"
+
+const limpiarNombreConAcentos = (texto: string) =>
+    texto.replace(/\s+/g, " ").trim().toLowerCase()
 
 export default function UserValidator({
     redirectTo = "/users",
@@ -73,8 +75,9 @@ export default function UserValidator({
             return
         }
 
+        const nombreBuscado = limpiarNombreConAcentos(nombre)
         const usuario = usuarios.find(
-            (u) => normalizarTexto(u.nombre) === normalizarTexto(nombre)
+            (u) => limpiarNombreConAcentos(u.nombre) === nombreBuscado
         )
 
         if (!usuario) {

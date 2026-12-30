@@ -4,8 +4,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, KeyRound, CheckCircle2, User, Building2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
-
-    normalizarTexto,
     obtenerCongregacionesDisponibles,
     obtenerUsuariosSession,
     type UsuarioSession,
@@ -21,6 +19,9 @@ interface CodeModalProps {
     onClose: () => void;
     onSubmit?: (usuario: FilaAdmin) => void;
 }
+
+const limpiarNombreConAcentos = (texto: string) =>
+    texto.replace(/\s+/g, ' ').trim().toLowerCase();
 
 export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
     const router = useRouter();
@@ -105,8 +106,9 @@ export function CodeModal({ isOpen, onClose, onSubmit }: CodeModalProps) {
             return;
         }
 
+        const nombreBuscado = limpiarNombreConAcentos(nombre);
         const match = filas.find(
-            (f) => normalizarTexto(f.nombre) === normalizarTexto(nombre)
+            (f) => limpiarNombreConAcentos(f.nombre) === nombreBuscado
         );
 
         if (!match) {

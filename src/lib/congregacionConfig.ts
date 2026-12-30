@@ -35,34 +35,33 @@ export type UsuarioSession = {
     contrasena?: string
 }
 
+const quitarEspacios = (valor?: string) =>
+    (valor || "").replace(/\s+/g, " ").trim()
 
-export const normalizarTexto = (valor?: string) =>
-    (valor || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .toLowerCase()
+/**
+ * Limpia espacios de las claves y valores conservando los acentos tal cual vienen.
+ */
+function limpiarFila(fila: Record<string, unknown>): Record<string, string> {
+    const limpia: Record<string, string> = {}
 
-const normalizarClave = (valor?: string) =>
-    normalizarTexto(valor)
-        .replace(/\s+/g, "_")
-        .replace(/-+/g, "_")
+    for (const [key, value] of Object.entries(fila)) {
+        const keyLimpia = quitarEspacios(key).replace(/\s+/g, "_").toLowerCase()
+        limpia[keyLimpia] = quitarEspacios(String(value ?? ""))
+    }
 
-function extraerIdOLink(fila: Record<string, unknown>): string {
-    return String(
-        fila.dato ??
-        fila.Dato ??
-        fila.id ??
-        fila.ID ??
-        fila.sheetId ??
-        fila.Sheet_Id ??
-        fila.mapId ??
-        fila.Map_Id ??
-        fila.link ??
-        fila.Link ??
-        fila.url ??
-        fila.URL ??
+    return limpia
+}
+
+function extraerIdOLink(fila: Record<string, string>): string {
+    return (
+        fila.dato ||
+        fila.id ||
+        fila.sheetid ||
+        fila.sheet_id ||
+        fila.mapid ||
+        fila.map_id ||
+        fila.link ||
+        fila.url ||
         ""
     ).trim()
 }
@@ -71,7 +70,7 @@ export function urlTablaDesdeId(
     id: string | undefined,
     nombreTabla: string
 ): string | null {
-    const limpio = (id || "").trim()
+    const limpio = quitarEspacios(id)
     if (!limpio) return null
     if (limpio.startsWith("http://") || limpio.startsWith("https://")) return limpio
     if (limpio.includes("/")) return `https://opensheet.elk.sh/${limpio}`
@@ -88,15 +87,13 @@ export async function obtenerCongregacionesDisponibles(): Promise<string[]> {
     const data: Record<string, unknown>[] = await res.json()
     const mapa = new Map<string, string>()
 
-    for (const fila of data) {
-        const cong = String(
-            fila.congregacion ?? fila.Congregacion ?? fila.Congregación ?? ""
-        ).trim()
+    for (const filaCruda of data) {
+        const fila = limpiarFila(filaCruda)
+        const cong = fila.congregacion || fila["congregación"] || ""
         if (!cong) continue
 
-        const key = normalizarTexto(cong)
-        if (!mapa.has(key)) {
-            mapa.set(key, cong)
+        if (!mapa.has(cong)) {
+            mapa.set(cong, cong)
         }
     }
 
@@ -110,18 +107,17 @@ export async function obtenerRecursosCongregacion(
     if (!res.ok) throw new Error("No se pudo cargar Links_Hojas.")
 
     const data: Record<string, unknown>[] = await res.json()
-    const targetCong = normalizarTexto(congregacionUsuario)
+    const targetCong = quitarEspacios(congregacionUsuario)
     const mapaRecursos: RecursosPorCongregacion = {}
 
-    for (const fila of data) {
-        const cong = String(
-            fila.congregacion ?? fila.Congregacion ?? fila.Congregación ?? ""
-        )
-        if (normalizarTexto(cong) !== targetCong) continue
+    for (const filaCruda of data) {
+        const fila = limpiarFila(filaCruda)
+        const cong = fila.congregacion || fila["congregación"] || ""
+        if (cong !== targetCong) continue
 
-        const esPara = normalizarClave(
-            String(fila.es_para ?? fila.esPara ?? fila.Es_Para ?? "")
-        ) as EsParaClave
+        const esPara = quitarEspacios(
+            fila.es_para || fila.espara || ""
+        ).toLowerCase() as EsParaClave
 
         const valor = extraerIdOLink(fila)
         if (!esPara || !valor) continue
@@ -130,7 +126,7 @@ export async function obtenerRecursosCongregacion(
         const esUrlCompleta = valor.startsWith("http://") || valor.startsWith("https://")
 
         mapaRecursos[esPara] = {
-            congregacion: cong.trim(),
+            congregacion: cong,
             esPara,
             valor,
             esMapa,
@@ -161,27 +157,33 @@ export async function obtenerUsuariosSession(
     const url = urlTablaDesdeId(idPrincipal, "User_Session")
 
     if (!url) {
-        throw new Error(`No se encontró tabla_principal para ${congregacionUsuario}.`)
+        throw new Error(`No se encontraron datos para ${congregacionUsuario}.`)
     }
 
     const res = await fetch(url)
     if (!res.ok) throw new Error("No se pudo cargar User_Session.")
 
     const data: Record<string, unknown>[] = await res.json()
+    console.log(data)
 
     return data
-        .map((fila) => ({
-            nombre: String(fila.nombre ?? fila.Nombre ?? "").trim(),
-            nombramiento: String(fila.nombramiento ?? fila.Nombramiento ?? "").trim(),
-            participa_en: normalizarClave(
-                String(fila.participa_en ?? fila.participaEn ?? "")
-            ),
-            estado: normalizarClave(String(fila.estado ?? fila.Estado ?? "")),
-            rol: normalizarClave(String(fila.rol ?? fila.Rol ?? "")),
-            contrasena: String(
-                fila["contraseña"] ?? fila.contrasena ?? fila.password ?? ""
-            ).trim() || undefined,
-        }))
+        .map((filaCruda) => {
+            const fila = limpiarFila(filaCruda)
+
+            return {
+                nombre: quitarEspacios(fila.nombre),
+                nombramiento: quitarEspacios(fila.nombramiento),
+                participa_en: quitarEspacios(
+                    fila.participa_en || fila.participaen || ""
+                ),
+                estado: quitarEspacios(fila.estado),
+                rol: quitarEspacios(fila.rol),
+                contrasena:
+                    quitarEspacios(
+                        fila["contraseña"] || fila.contrasena || fila.password || ""
+                    ) || undefined,
+            }
+        })
         .filter((u) => Boolean(u.nombre))
 }
 
